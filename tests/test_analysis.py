@@ -101,3 +101,88 @@ def test_cli_rejects_missing_folder(tmp_path):
 def test_discovery_skips_named_virtual_environment(tmp_path):
     write_files(tmp_path, {"custom/pyvenv.cfg": "", "custom/hidden.py": "", "a.py": ""})
     assert [p.name for p in find_python_files(tmp_path)] == ["a.py"]
+
+def test_src_layout_from_import_resolves_package(tmp_path):
+    write_files(tmp_path, {
+        "src/app/__init__.py": "",
+        "main.py": "from app import b\n",
+    })
+    graph = build_graph(tmp_path)
+    assert [(link.source, link.target) for link in graph.links] == [
+        (tmp_path / "main.py", tmp_path / "src/app/__init__.py")
+    ]
+
+def test_sibling_import_without_package_is_inferred(tmp_path):
+    write_files(tmp_path, {"folder/a.py": "import b\n", "folder/b.py": ""})
+    graph = build_graph(tmp_path)
+    assert len(graph.links) == 1
+    assert graph.links[0].target == tmp_path / "folder/b.py"
+    assert graph.links[0].inferred is True
+
+def test_dotted_import_also_links_package_initializer(tmp_path):
+    write_files(tmp_path, {
+        "main.py": "import pkg.x\n", "pkg/__init__.py": "", "pkg/x.py": "",
+    })
+    graph = build_graph(tmp_path)
+    assert {(link.source, link.target, link.line) for link in graph.links} == {
+        (tmp_path / "main.py", tmp_path / "pkg/__init__.py", 1),
+        (tmp_path / "main.py", tmp_path / "pkg/x.py", 1),
+    }
+
+def test_repeated_imports_produce_one_link(tmp_path):
+    write_files(tmp_path, {"a.py": "import b\nimport b\n", "b.py": ""})
+    graph = build_graph(tmp_path)
+    assert len(graph.links) == 1
+    assert graph.links[0].line == 1
+
+def test_type_checking_imports_are_labeled_and_not_runtime_cycles(tmp_path):
+    write_files(tmp_path, {
+        "a.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import b\n",
+        "b.py": "import a\n",
+    })
+    graph = build_graph(tmp_path)
+    link = next(link for link in graph.links if link.source.name == "a.py")
+    assert link.type_checking is True
+    assert find_cycles(graph) == []
+
+def test_type_checking_aliases_and_runtime_import_share_link(tmp_path):
+    write_files(tmp_path, {
+        "a.py": "import typing as t\nfrom typing import TYPE_CHECKING as TC\nif t.TYPE_CHECKING:\n    import b\nif not TC:\n    import b\n",
+        "b.py": "import a\n",
+    })
+    graph = build_graph(tmp_path)
+    link = next(link for link in graph.links if link.source.name == "a.py")
+    assert link.type_checking is False
+    assert link.line == 6
+    assert link.additional_lines == (4,)
+    assert len(find_cycles(graph)) == 1
+
+
+def test_src_layout_submodule_and_package_links(tmp_path):
+    write_files(tmp_path, {
+        "src/app/__init__.py": "", "src/app/b.py": "",
+        "main.py": "from app import b\n",
+    })
+    graph = build_graph(tmp_path)
+    assert {link.target for link in graph.links} == {
+        tmp_path / "src/app/__init__.py", tmp_path / "src/app/b.py"
+    }
+
+def test_inferred_sibling_takes_precedence_in_nonpackage_folder(tmp_path):
+    write_files(tmp_path, {"b.py": "", "folder/a.py": "import b\n", "folder/b.py": ""})
+    graph = build_graph(tmp_path)
+    assert [(link.target, link.inferred) for link in graph.links] == [
+        (tmp_path / "folder/b.py", True)
+    ]
+
+def test_ambiguous_module_is_reported_without_stopping_analysis(tmp_path):
+    write_files(tmp_path, {
+        "foo.py": "", "foo/__init__.py": "", "ok.py": "",
+        "main.py": "import foo\nimport ok\n",
+    })
+    graph = build_graph(tmp_path)
+    assert [(link.source.name, link.target.name) for link in graph.links] == [("main.py", "ok.py")]
+    assert len(graph.ambiguous) == 1
+    entry = graph.ambiguous[0]
+    assert (entry.source.name, entry.line, entry.name) == ("main.py", 1, "foo")
+    assert set(entry.candidates) == {tmp_path / "foo.py", tmp_path / "foo/__init__.py"}

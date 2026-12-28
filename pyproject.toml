@@ -1,11 +1,20 @@
 [project]
 name = "codexis"
-version = "0.1.0"
-description = "Map Python file dependencies with import evidence."
+version = "0.2.0"
+description = "Map source file dependencies with import evidence."
 requires-python = ">=3.10"
+
+dependencies = [
+    "tree-sitter>=0.25,<0.28",
+    "tree-sitter-javascript>=0.25,<0.26",
+    "tree-sitter-typescript>=0.23,<0.24",
+]
 
 [project.optional-dependencies]
 test = ["pytest"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["codexis"]

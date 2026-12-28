@@ -1,24 +1,36 @@
 # Progress
 
-**Current phase:** 1 complete
-**Next task:** Await review before Phase 2
+**Current phase:** 2 complete
+**Next task:** Await review before Phase 3
 
 ## Done
 
-- 1.1: Project setup, pytest configuration and cyclic sample.
-- 1.2: Python file discovery with directory exclusions.
-- 1.3: AST import extraction with file and line numbers.
-- 1.4: Static import resolution, with separate external and unresolved reports.
-- 1.5: Dependency graph with source, target and import line.
-- 1.6: DFS cycle detection.
-- 1.7: File error handling, command-line interface and README.
+- Phase 1: Python discovery, AST imports, static resolution, dependency graph, DFS cycles, CLI and error reporting.
+- Phase 2: JavaScript and TypeScript discovery and Tree-sitter parsing, including JSX and TSX.
+- Phase 2: Static imports, re-exports, literal require and import calls, and TypeScript import assignments.
+- Phase 2: Relative path resolution, extension and index lookup, Node built-ins and declared package reporting.
+- Phase 2: Mixed-language sample, tests and README updates.
 
 ## Decisions
 
-- Phase 1 is Python only, command line only.
-- Standard-library imports are external. Unknown imports are unresolved without guessing their origin.
+- The CLI remains the interface.
+- The approved dependencies are tree-sitter, tree-sitter-javascript and tree-sitter-typescript.
 - Analyzed source files are never executed.
 
 ## Known problems
 
-- Static analysis cannot resolve dynamic imports or runtime import-path changes.
+- Runtime imports, escaped script module specifiers, TypeScript path aliases and package export maps are outside static resolution.
+- Unknown Python packages and undeclared script packages are reported as unresolved.
+
+## Python analyzer fixes
+
+- 1: Support the src import root.
+- 2: Mark sibling imports in non-package directories as inferred.
+- 3: Include package initializer links.
+- 4: Merge duplicate links while retaining source lines.
+- 5: Label TYPE_CHECKING imports and exclude type-only links from runtime cycles.
+- 6: Report ambiguous module candidates without stopping analysis.
+
+Each fix was preceded by a failing test. The full suite passed with 25 tests.
+
+Item 6 was interpreted as a collision between a Python module file and a package initializer.

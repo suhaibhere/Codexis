@@ -3,3 +3,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+
+# Local development and generated deliverables
+work/
+outputs/
+build/
+dist/
+*.egg-info/

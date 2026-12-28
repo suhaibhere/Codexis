@@ -12,29 +12,50 @@ class Resolution:
     kind: str
     target: Path | None = None
     name: str = ""
+    inferred: bool = False
+    candidates: tuple[Path, ...] = ()
 
 
 def module_name(root: Path, path: Path) -> str:
-    parts = list(path.relative_to(root).with_suffix("").parts)
+    source_root = root / "src" if path.is_relative_to(root / "src") else root
+    parts = list(path.relative_to(source_root).with_suffix("").parts)
     if parts[-1] == "__init__":
         parts.pop()
-    if (root / "__init__.py").is_file():
+    if source_root == root and (root / "__init__.py").is_file():
         parts.insert(0, root.name)
     return ".".join(parts)
 
 
-def build_module_index(root: Path, files: list[Path]) -> dict[str, Path]:
-    """Reject ambiguous module names instead of silently choosing a file."""
-    index = {}
+class ModuleIndex(dict[str, Path]):
+    def __init__(self):
+        super().__init__()
+        self.ambiguous: dict[str, tuple[Path, ...]] = {}
+
+
+def build_module_index(root: Path, files: list[Path]) -> ModuleIndex:
+    """Keep collisions separate so no import silently selects a candidate."""
+    groups = {}
     for path in files:
-        name = module_name(root, path)
-        if name in index:
-            raise ValueError(f"Ambiguous module {name}: {index[name]} and {path}")
-        index[name] = path
+        groups.setdefault(module_name(root, path), []).append(path)
+    index = ModuleIndex()
+    for name, paths in groups.items():
+        if len(paths) == 1:
+            index[name] = paths[0]
+        else:
+            index.ambiguous[name] = tuple(sorted(paths))
     return index
 
 
-def resolve_import(root: Path, item: Import, index: dict[str, Path]) -> Resolution:
+def ambiguous_resolution(name: str, index: ModuleIndex) -> Resolution | None:
+    parts = name.split(".")
+    for count in range(1, len(parts) + 1):
+        prefix = ".".join(parts[:count])
+        if prefix in index.ambiguous:
+            return Resolution("ambiguous", name=prefix, candidates=index.ambiguous[prefix])
+    return None
+
+
+def resolve_import(root: Path, item: Import, index: ModuleIndex) -> Resolution:
     base = item.module
     if item.level:
         current = module_name(root, item.file).split(".")
@@ -44,11 +65,20 @@ def resolve_import(root: Path, item: Import, index: dict[str, Path]) -> Resoluti
         prefix = package[: len(package) - item.level + 1]
         base = ".".join(prefix + ([base] if base else []))
 
+    candidate_name = f"{base}.{item.name}" if base and item.name and item.name != "*" else base
+    ambiguity = ambiguous_resolution(candidate_name, index)
+    if ambiguity:
+        return ambiguity
+
     # A from-import may refer to a submodule or a symbol in the base module.
     if item.name and item.name != "*":
         candidate = f"{base}.{item.name}" if base else item.name
         if candidate in index:
             return Resolution("internal", index[candidate], candidate)
+    if not item.level and item.name is None and base.isidentifier():
+        sibling = item.file.parent / (base + ".py")
+        if not (item.file.parent / "__init__.py").exists() and sibling in index.values():
+            return Resolution("internal", sibling, base, inferred=True)
     if base in index:
         return Resolution("internal", index[base], base)
     top = base.split(".")[0]
