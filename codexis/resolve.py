@@ -36,7 +36,10 @@ def build_module_index(root: Path, files: list[Path]) -> ModuleIndex:
     """Keep collisions separate so no import silently selects a candidate."""
     groups = {}
     for path in files:
-        groups.setdefault(module_name(root, path), []).append(path)
+        name = module_name(root, path)
+        groups.setdefault(name, []).append(path)
+        if path.is_relative_to(root / "src") and name:
+            groups.setdefault("src." + name, []).append(path)
     index = ModuleIndex()
     for name, paths in groups.items():
         if len(paths) == 1:
@@ -70,15 +73,17 @@ def resolve_import(root: Path, item: Import, index: ModuleIndex) -> Resolution:
     if ambiguity:
         return ambiguity
 
+    if not item.level and base.isidentifier() and item.file.parent != root:
+        sibling = item.file.parent / (base + ".py")
+        if not (item.file.parent / "__init__.py").exists() and sibling in index.values():
+            if index.get(base) != sibling:
+                return Resolution("internal", sibling, base, inferred=True)
+
     # A from-import may refer to a submodule or a symbol in the base module.
     if item.name and item.name != "*":
         candidate = f"{base}.{item.name}" if base else item.name
         if candidate in index:
             return Resolution("internal", index[candidate], candidate)
-    if not item.level and item.name is None and base.isidentifier():
-        sibling = item.file.parent / (base + ".py")
-        if not (item.file.parent / "__init__.py").exists() and sibling in index.values():
-            return Resolution("internal", sibling, base, inferred=True)
     if base in index:
         return Resolution("internal", index[base], base)
     top = base.split(".")[0]

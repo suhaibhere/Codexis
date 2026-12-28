@@ -6,7 +6,7 @@ from pathlib import Path
 from .script_resolve import SCRIPT_EXTENSIONS
 
 
-SKIPPED_DIRECTORIES = {".git", ".venv", "venv", "env", ".env", "__pycache__", "node_modules"}
+SKIPPED_DIRECTORIES = {".git", ".venv", "venv", "env", ".env", "__pycache__", "node_modules", "dist", "build", ".next"}
 
 
 def find_project_files(root: Path, extensions: tuple[str, ...] = (".py", *SCRIPT_EXTENSIONS)) -> list[Path]:

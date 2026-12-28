@@ -84,3 +84,72 @@ def test_typescript_import_require_and_type_query(tmp_path):
     assert [(link.target.name, link.line, link.additional_lines) for link in graph.links] == [
         ("other.ts", 1, (2,))
     ]
+
+def test_dotted_script_names_and_tsconfig_aliases(tmp_path):
+    write_sources(tmp_path, {
+        "tsconfig.json": '{ // aliases\n "compilerOptions": {"baseUrl": ".", "paths": {"@/*": ["src/*"],},}, }',
+        "src/main.ts": 'import "./user.service";\nimport "@/lib/util";\n',
+        "src/user.service.ts": "", "src/lib/util.ts": "",
+    })
+    graph = build_graph(tmp_path)
+    assert not graph.unresolved
+    assert {(link.target.relative_to(tmp_path).as_posix(), link.line) for link in graph.links} == {
+        ("src/user.service.ts", 1), ("src/lib/util.ts", 2),
+    }
+
+
+def test_script_type_only_imports_do_not_form_runtime_cycles(tmp_path):
+    write_sources(tmp_path, {
+        "a.ts": 'import type { B } from "./b";\n',
+        "b.ts": 'import "./a";\nexport type B = number;\n',
+    })
+    graph = build_graph(tmp_path)
+    assert next(link for link in graph.links if link.source.name == "a.ts").type_checking
+    assert find_cycles(graph) == []
+
+
+def test_generated_directories_are_skipped(tmp_path):
+    write_sources(tmp_path, {
+        "src/a.ts": "", "dist/a.js": "", "build/b.py": "", ".next/c.js": "",
+    })
+    graph = build_graph(tmp_path)
+    assert [path.relative_to(tmp_path).as_posix() for path in graph.files] == ["src/a.ts"]
+
+
+def test_literal_template_imports_without_interpolation(tmp_path):
+    tick = chr(96)
+    write_sources(tmp_path, {
+        "a.js": f'const b = require({tick}./b{tick});\nimport({tick}./b{tick});\nimport({tick}./${{name}}{tick});\n',
+        "b.js": "",
+    })
+    graph = build_graph(tmp_path)
+    assert [(link.target.name, link.line, link.additional_lines) for link in graph.links] == [
+        ("b.js", 1, (2,))
+    ]
+    assert not graph.unresolved
+
+def test_dotted_basename_gets_script_extension(tmp_path):
+    write_sources(tmp_path, {"main.ts": 'import "./user.service";\n', "user.service.ts": ""})
+    graph = build_graph(tmp_path)
+    assert [link.target.name for link in graph.links] == ["user.service.ts"]
+
+def test_inline_type_imports_and_exports_are_not_runtime_edges(tmp_path):
+    write_sources(tmp_path, {
+        "a.ts": 'import { type B } from "./b";\nexport type { B } from "./b";\ntype T = import("./b").B;\n',
+        "b.ts": 'import "./a";\nexport type B = number;\n',
+    })
+    graph = build_graph(tmp_path)
+    link = next(link for link in graph.links if link.source.name == "a.ts")
+    assert link.type_checking
+    assert link.additional_lines == (2, 3)
+    assert find_cycles(graph) == []
+
+
+def test_mixed_type_and_value_import_remains_runtime(tmp_path):
+    write_sources(tmp_path, {
+        "a.ts": 'import { type B, value } from "./b";\n',
+        "b.ts": 'import "./a";\nexport type B = number;\nexport const value = 1;\n',
+    })
+    graph = build_graph(tmp_path)
+    assert not next(link for link in graph.links if link.source.name == "a.ts").type_checking
+    assert len(find_cycles(graph)) == 1

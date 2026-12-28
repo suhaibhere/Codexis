@@ -34,3 +34,14 @@
 Each fix was preceded by a failing test. The full suite passed with 25 tests.
 
 Item 6 was interpreted as a collision between a Python module file and a package initializer.
+
+## Additional analyzer fixes
+
+- Support both src import spellings and sibling from-import inference.
+- Keep project-root imports explicit.
+- Resolve dotted script filenames and tsconfig path mappings.
+- Exclude TypeScript type-only links from runtime cycles.
+- Skip generated directories and read literal template imports.
+- Retain additional line evidence in regression tests.
+
+These changes are local pending review and push.

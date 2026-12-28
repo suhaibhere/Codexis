@@ -48,11 +48,12 @@ def test_resolution_distinguishes_internal_external_unresolved(tmp_path):
 
 
 def test_cycle_and_evidence(tmp_path):
-    write_files(tmp_path, {"a.py": "\nimport b\n", "b.py": "import c\n", "c.py": "import a\n"})
+    write_files(tmp_path, {"a.py": "\nimport b\nimport b\n", "b.py": "import c\n", "c.py": "import a\n"})
     graph = build_graph(tmp_path)
     assert [(l.source.name, l.target.name, l.line) for l in graph.links] == [
         ("a.py", "b.py", 2), ("b.py", "c.py", 1), ("c.py", "a.py", 1)
     ]
+    assert graph.links[0].additional_lines == (3,)
     assert [[p.name for p in cycle] for cycle in find_cycles(graph)] == [
         ["a.py", "b.py", "c.py", "a.py"]
     ]
@@ -186,3 +187,25 @@ def test_ambiguous_module_is_reported_without_stopping_analysis(tmp_path):
     entry = graph.ambiguous[0]
     assert (entry.source.name, entry.line, entry.name) == ("main.py", 1, "foo")
     assert set(entry.candidates) == {tmp_path / "foo.py", tmp_path / "foo/__init__.py"}
+
+def test_src_layout_accepts_both_import_spellings(tmp_path):
+    write_files(tmp_path, {
+        "src/app/__init__.py": "", "src/app/x.py": "",
+        "main.py": "from app import x\nfrom src.app import x\n",
+    })
+    graph = build_graph(tmp_path)
+    link = next(link for link in graph.links if link.target == tmp_path / "src/app/x.py")
+    assert (link.line, link.additional_lines) == (1, (2,))
+    assert not graph.unresolved
+
+
+def test_from_import_can_infer_sibling(tmp_path):
+    write_files(tmp_path, {"folder/a.py": "from b import y\n", "folder/b.py": "y = 1\n"})
+    graph = build_graph(tmp_path)
+    assert [(link.target, link.inferred) for link in graph.links] == [(tmp_path / "folder/b.py", True)]
+
+
+def test_project_root_import_is_not_inferred(tmp_path):
+    write_files(tmp_path, {"a.py": "import b\n", "b.py": ""})
+    graph = build_graph(tmp_path)
+    assert [(link.target, link.inferred) for link in graph.links] == [(tmp_path / "b.py", False)]

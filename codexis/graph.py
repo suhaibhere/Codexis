@@ -8,6 +8,7 @@ from .imports import ParseError, extract_imports
 from .resolve import build_module_index, resolve_import
 from .script_imports import extract_script_imports
 from .script_resolve import declared_packages, resolve_script_import
+from .tsconfig import load_path_configs
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,7 @@ def build_graph(root: Path) -> Graph:
     script_files = set(files) - set(python_files)
     index = build_module_index(root, python_files)
     manifests = declared_packages(root, list(script_files))
+    configs = load_path_configs(root, list(script_files))
     graph = Graph(files)
     for path in files:
         imports, error = extract_imports(path) if path.suffix == ".py" else extract_script_imports(path)
@@ -53,7 +55,7 @@ def build_graph(root: Path) -> Graph:
             continue
         for item in imports:
             result = (resolve_import(root, item, index) if path.suffix == ".py"
-                      else resolve_script_import(root, item, script_files, manifests))
+                      else resolve_script_import(root, item, script_files, manifests, configs))
             if result.kind == "internal" and result.target is not None:
                 if path.suffix == ".py" and not result.inferred:
                     parents = []

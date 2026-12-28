@@ -38,8 +38,10 @@ Standard-library imports are classified as external. Unknown absolute imports ar
 name are listed under Ambiguous imports with both candidate paths. Analysis
 continues for other imports.
 
-A conventional `src/` directory is treated as a Python import root. In a directory without
-`__init__.py`, a plain import matching a sibling file is marked `inferred`. Package
+A conventional `src/` directory is treated as a Python import root. Both
+`from app import x` and `from src.app import x` can resolve to the same files. In a directory without
+`__init__.py`, an import or from-import matching a sibling file is marked `inferred`.
+Imports resolved from the project root are not marked inferred. Package
 initializers are included in links for resolved Python imports. Repeated links are
 collapsed, with additional source lines retained as evidence.
 
@@ -53,8 +55,12 @@ Tree-sitter parses `.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`, `.mts` and `.ct
 
 Relative paths are checked as written, then with supported extensions and directory index files. A missing `.js`, `.mjs` or `.cjs` target can resolve to the corresponding TypeScript source. Extension and index candidates are tried in the order defined in `codexis/script_resolve.py`.
 
-Node built-ins and packages declared in an ancestor `package.json` are reported as external. Unknown package names and missing relative targets are unresolved. Package aliases, TypeScript path mappings, package export maps, computed imports and escaped module specifiers are outside the current resolver.
+Node built-ins and packages declared in an ancestor `package.json` are reported as external. Unknown package names and missing relative targets are unresolved. Dotted names such as `./user.service` are checked with script extensions.
+
+The nearest `tsconfig.json` can define `compilerOptions.baseUrl` and `paths`, including wildcard mappings and fallback targets. JSON comments and trailing commas are supported. Configuration inheritance and package export maps are outside the current resolver. Literal backtick imports and requires are supported when they contain no substitutions. Computed imports and escaped module specifiers remain unsupported.
+
+Type-only TypeScript imports, re-exports and type queries are labeled and excluded from runtime cycles. Mixed type and value imports remain runtime links.
 
 ## Scope
 
-Discovery skips Git metadata, common virtual environments, directories containing `pyvenv.cfg`, Python caches and `node_modules`. Directory symlinks are not followed. Python and script modules are resolved within their own languages. DFS reports cycles encountered on back edges and does not enumerate every possible simple cycle.
+Discovery skips Git metadata, common virtual environments, directories containing `pyvenv.cfg`, Python caches, `node_modules`, `dist`, `build` and `.next`. Directory symlinks are not followed. Python and script modules are resolved within their own languages. DFS reports cycles encountered on back edges and does not enumerate every possible simple cycle.
