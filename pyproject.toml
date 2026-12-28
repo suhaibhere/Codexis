@@ -1,0 +1,11 @@
+[project]
+name = "codexis"
+version = "0.1.0"
+description = "Map Python file dependencies with import evidence."
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
