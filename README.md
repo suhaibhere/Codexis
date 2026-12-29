@@ -110,3 +110,18 @@ npm.cmd --prefix web run dev
 
 Open http://localhost:3000. Web checks are available with `npm.cmd --prefix web test`,
 `npm.cmd --prefix web run typecheck` and `npm.cmd --prefix web run build`.
+
+### Explore the graph
+
+Enter a public GitHub repository URL and select Analyze. Select a graph node or
+file to see its imports, incoming links and the source lines that prove them.
+Select a linked filename in the details panel to inspect that file.
+
+Search the sidebar by filename or path. Select a cycle or unresolved import
+to highlight its files in the graph, then use Clear highlight to reset it.
+Folders are expandable and start collapsed for projects with more than 100 files.
+
+Use Tab to move between controls. Focus the graph and use arrow keys to pan,
+plus or minus to zoom, 0 to fit, and Escape to clear the selected file.
+The file list provides keyboard access to every node. On narrow screens the
+graph, sidebar and details appear in a vertical layout.

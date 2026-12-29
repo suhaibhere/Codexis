@@ -24,3 +24,14 @@ describe("graph elements", () => {
     cy.destroy();
   });
 });
+
+it("uses short labels and distinguishes files with the same name", () => {
+  const elements = graphElements({
+    ...graph,
+    files: ["src/main.ts", "src/app/index.ts", "tests/index.ts"],
+    dependencies: [],
+  });
+  expect(elements.map((element) => element.data.label)).toEqual([
+    "main.ts", "app/index.ts", "tests/index.ts",
+  ]);
+});

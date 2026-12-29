@@ -1,17 +1,19 @@
 "use client";
 
 import cytoscape, { type Core } from "cytoscape";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { Graph } from "../lib/graph";
 import { fileId, graphElements } from "../lib/graph-elements";
+import { fitGraph, graphKeyAction } from "../lib/graph-viewport";
 
 type Props = {
   graph: Graph;
   selected: string;
+  highlighted: string[] | null;
   onSelect: (file: string) => void;
 };
 
-export function GraphView({ graph, selected, onSelect }: Props) {
+export function GraphView({ graph, selected, highlighted, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const instance = useRef<Core | null>(null);
 
@@ -22,59 +24,124 @@ export function GraphView({ graph, selected, onSelect }: Props) {
     const cy = cytoscape({
       container: container.current,
       elements: graphElements(graph),
-      layout: { name: "cose", animate: false, padding: 32 },
+      layout: {
+        name: "breadthfirst", directed: true, animate: false, padding: 32,
+        nodeDimensionsIncludeLabels: true, avoidOverlap: true, spacingFactor: 1.3,
+        ...(graph.files.length <= 40 ? {
+          fit: false,
+          boundingBox: { x1: 0, y1: 0, w: 400, h: 300 },
+        } : {}),
+      },
       minZoom: 0.15,
       maxZoom: 4,
       style: [
         {
           selector: "node",
           style: {
-            "background-color": colour("--surface"), "border-color": colour("--accent"), "border-width": 1,
-            "shape": "round-rectangle", "width": 18, "height": 18,
-            "label": "data(label)", "color": colour("--text"), "font-size": 11,
-            "text-valign": "bottom", "text-margin-y": 5,
+            "background-color": colour("--surface-raised"), "border-color": colour("--border-strong"), "border-width": 1,
+            "shape": "round-rectangle", "width": "label", "height": 28, "padding": "8px",
+            "label": "data(label)", "color": colour("--text"), "font-size": 14,
+            "font-family": "monospace", "text-valign": "center", "text-halign": "center",
+            "text-wrap": "ellipsis", "text-max-width": "220px",
           },
         },
         {
           selector: "edge",
           style: {
-            "width": 1.5, "line-color": colour("--muted"), "target-arrow-color": colour("--muted"),
+            "width": 1.8, "line-color": colour("--edge"), "target-arrow-color": colour("--edge"),
             "target-arrow-shape": "triangle", "curve-style": "bezier",
+            "arrow-scale": 0.8,
+          },
+        },
+        {
+          selector: "edge.related",
+          style: {
+            "line-color": colour("--accent"), "target-arrow-color": colour("--accent"),
             "label": "data(lineLabel)", "font-size": 9, "color": colour("--muted"),
             "text-background-color": colour("--background"), "text-background-opacity": 1,
           },
         },
         { selector: "edge.type-only", style: { "line-style": "dashed" } },
-        { selector: "node.selected-file", style: { "background-color": colour("--accent") } },
+        { selector: ".dimmed", style: { "opacity": 0.2 } },
+        { selector: "node.highlighted", style: { "border-color": colour("--accent"), "border-width": 2 } },
+        { selector: "node.selected-file", style: {
+          "background-color": colour("--accent"), "border-color": colour("--accent"), "color": colour("--background"),
+        } },
       ],
     });
     cy.on("tap", "node", (event) => onSelect(event.target.data("path") as string));
+    const observer = new ResizeObserver(() => {
+      if (!container.current?.clientWidth || !container.current.clientHeight) return;
+      cy.resize();
+      fitGraph(cy);
+    });
+    observer.observe(container.current);
     instance.current = cy;
-    return () => { instance.current = null; cy.destroy(); };
+    return () => { observer.disconnect(); instance.current = null; cy.destroy(); };
   }, [graph, onSelect]);
 
   useEffect(() => {
     const cy = instance.current;
     if (!cy) return;
     cy.nodes().removeClass("selected-file");
-    if (selected) cy.getElementById(fileId(selected)).addClass("selected-file");
+    cy.edges().removeClass("related");
+    if (selected) {
+      const node = cy.getElementById(fileId(selected));
+      node.addClass("selected-file");
+      node.connectedEdges().addClass("related");
+    }
   }, [graph, selected]);
+
+  useEffect(() => {
+    const cy = instance.current;
+    if (!cy) return;
+    cy.elements().removeClass("dimmed highlighted");
+    if (highlighted === null) return;
+    const ids = new Set(highlighted.map(fileId));
+    cy.nodes().forEach((node) => { node.addClass(ids.has(node.id()) ? "highlighted" : "dimmed"); });
+    cy.edges().forEach((edge) => {
+      if (!ids.has(edge.source().id()) || !ids.has(edge.target().id())) edge.addClass("dimmed");
+    });
+  }, [graph, highlighted]);
 
   function zoom(factor: number) {
     const cy = instance.current;
     if (cy) cy.zoom(Math.max(cy.minZoom(), Math.min(cy.maxZoom(), cy.zoom() * factor)));
   }
 
+  function handleKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const action = graphKeyAction(event.key);
+    const cy = instance.current;
+    if (!action || !cy) return;
+    event.preventDefault();
+    if (action === "zoom-in") zoom(1.25);
+    else if (action === "zoom-out") zoom(0.8);
+    else if (action === "fit") fitGraph(cy);
+    else if (action === "clear") onSelect("");
+    else {
+      const offsets: Record<string, { x: number; y: number }> = {
+        left: { x: 40, y: 0 }, right: { x: -40, y: 0 },
+        up: { x: 0, y: 40 }, down: { x: 0, y: -40 },
+      };
+      cy.panBy(offsets[action]);
+    }
+  }
+
   if (!graph.files.length) return <p>No source files found.</p>;
 
   return (
     <section className="graph-view" aria-label="Dependency graph">
-      <div className="graph-controls">
-        <button onClick={() => zoom(1.25)} aria-label="Zoom in">+</button>
-        <button onClick={() => zoom(0.8)} aria-label="Zoom out">âˆ’</button>
-        <button onClick={() => { const cy = instance.current; if (cy) cy.fit(cy.elements(), 32); }}>Fit</button>
+      <div className="graph-header">
+        <span className="graph-hint">Drag to pan / Scroll to zoom</span>
+        <div className="graph-controls">
+          <button onClick={() => zoom(1.25)} aria-label="Zoom in">+</button>
+          <button onClick={() => zoom(0.8)} aria-label="Zoom out">&#8722;</button>
+          <button onClick={() => { const cy = instance.current; if (cy) fitGraph(cy); }}>Fit</button>
+        </div>
       </div>
-      <div ref={container} className="graph-canvas" role="img" aria-label="Interactive directed dependency graph" />
+      <div ref={container} className="graph-canvas" role="region" tabIndex={0} onKeyDown={handleKey}
+        aria-label="Dependency graph. Arrow keys pan, plus and minus zoom, zero fits, Escape clears selection." />
     </section>
   );
 }

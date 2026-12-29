@@ -21,7 +21,7 @@ A tool that maps how the files in a codebase depend on each other, and shows the
 - Phase 1 done: Python analysis
 - Phase 2 done: JavaScript and TypeScript analysis
 - Phase 3 done: local API and public GitHub import
-- Phase 4 in progress
+- Phase 4 done: 2D graph UI
 
 ## Phase 3 (done): API and public GitHub import
 No database, login, UI or AI in this phase.
@@ -37,7 +37,7 @@ No database, login, UI or AI in this phase.
 
 Run the API locally only. Do not deploy it until phase 5.
 
-## Phase 4 (current): 2D graph UI
+## Phase 4 (done): 2D graph UI
 UI goes in web/. Use Next.js, React, TypeScript, Cytoscape.js and Vitest
 (including react-dom and type definitions). These are approved; ask before
 adding anything else. No 3D, AI, login, database or deployment.

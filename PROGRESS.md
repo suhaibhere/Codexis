@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 4 in progress
-**Next task:** 4.5
+**Current phase:** 4 complete
+**Next task:** 5 (awaiting approval)
 
 ## Done
 
@@ -16,6 +16,10 @@
 - Phase 4, 4.2: Local Next.js workspace, shared styles and API connection. Slow requests have no client-imposed timeout.
 - Phase 4, 4.3: Repository input, analysis loading, empty and error states, and local API relay.
 - Phase 4, 4.4: Directed Cytoscape graph with zoom, pan, fit and file selection.
+- Phase 4, 4.5: File details show outgoing and incoming links with all available import lines.
+- Phase 4, 4.6: Search, cycles and unresolved imports can highlight matching graph files.
+- Phase 4, 4.7: Nested folders can be expanded and collapse by default above 100 files.
+- Phase 4, 4.8: Keyboard graph controls, skip link, narrow-screen layout and web usage documentation.
 
 ## Decisions
 
@@ -49,3 +53,13 @@ Item 6 was interpreted as a collision between a Python module file and a package
 - Exclude TypeScript type-only links from runtime cycles.
 - Skip generated directories and read literal template imports.
 - Retain additional line evidence in regression tests.
+
+## Graph workspace visual polish
+
+- Shortened graph labels while distinguishing files with the same name.
+- Moved graph controls above the canvas and show line numbers on selected links.
+- Kept the workspace panels independently scrollable and improved empty states.
+
+- Increased initial graph fit size, arranged files in directed rows, and improved label and arrow visibility.
+
+- Enlarged labels inside graph nodes and added spacing for compact directed layouts.

@@ -16,3 +16,11 @@ describe("workspace layout", () => {
     expect(html).toContain("Details");
   });
 });
+
+it("provides a keyboard shortcut to the graph workspace", () => {
+  const html = renderToStaticMarkup(
+    <WorkspaceLayout toolbar="Toolbar" sidebar="Sidebar" details="Details">Graph</WorkspaceLayout>,
+  );
+  expect(html).toContain('href="#graph-workspace"');
+  expect(html).toContain('id="graph-workspace"');
+});
