@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** 4 in progress
-**Next task:** 4.3
+**Next task:** 4.4
 
 ## Done
 
@@ -14,6 +14,7 @@
 - Phase 3: hardened parsing, local FastAPI API, safe public GitHub import with limits and time-outs.
 - Phase 4, 4.1: API dependency links include import text, capped at 200 characters per line.
 - Phase 4, 4.2: Local Next.js workspace, shared styles and API connection. Slow requests have no client-imposed timeout.
+- Phase 4, 4.3: Repository input, analysis loading, empty and error states, and local API relay.
 
 ## Decisions
 
