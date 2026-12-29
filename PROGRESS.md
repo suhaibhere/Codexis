@@ -46,4 +46,3 @@ Item 6 was interpreted as a collision between a Python module file and a package
 - Exclude TypeScript type-only links from runtime cycles.
 - Skip generated directories and read literal template imports.
 - Retain additional line evidence in regression tests.
-
