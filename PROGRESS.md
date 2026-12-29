@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 3 complete
-**Next task:** Await review before Phase 4
+**Current phase:** 4 in progress
+**Next task:** 4.2
 
 ## Done
 
@@ -12,6 +12,7 @@
 - Phase 2: Mixed-language sample, tests and README updates.
 
 - Phase 3: hardened parsing, local FastAPI API, safe public GitHub import with limits and time-outs.
+- Phase 4, 4.1: API dependency links include import text, capped at 200 characters per line.
 
 ## Decisions
 
@@ -46,4 +47,3 @@ Item 6 was interpreted as a collision between a Python module file and a package
 - Skip generated directories and read literal template imports.
 - Retain additional line evidence in regression tests.
 
-These changes are local pending review and push.
