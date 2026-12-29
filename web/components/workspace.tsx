@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { analyzeRepository, loadSampleGraph } from "../lib/api";
 import type { Graph } from "../lib/graph";
 import { RepositoryForm } from "./repository-form";
+import { GraphView } from "./graph-view";
 import { WorkspaceLayout } from "./workspace-layout";
 
 export function Workspace() {
@@ -62,24 +63,18 @@ export function Workspace() {
           </ul>
           <h2>Cycles</h2>
           {graph?.cycles.length === 0 && <p>None</p>}
-          {graph?.cycles.map((cycle, i) => <p key={i}>{cycle.join(" → ")}</p>)}
+          {graph?.cycles.map((cycle, i) => <p key={i}>{cycle.join(" â†’ ")}</p>)}
           <h2>Unresolved imports</h2>
           {graph?.unresolved.length === 0 && <p>None</p>}
-          {graph?.unresolved.map((entry, i) => <p key={i}>{entry.source}:{entry.line} · {entry.name}</p>)}
+          {graph?.unresolved.map((entry, i) => <p key={i}>{entry.source}:{entry.line} Â· {entry.name}</p>)}
         </>
       }
       details={<><h2>File details</h2><p>{selected || "Select a file."}</p></>}
     >
-      {analyzing ? <p role="status">Analyzing repository…</p> : loadError ? <p role="alert">{loadError}</p> : !graph ? <p role="status">Loading graph…</p> : (
+      {analyzing ? <p role="status">Analyzing repositoryâ€¦</p> : loadError ? <p role="alert">{loadError}</p> : !graph ? <p role="status">Loading graphâ€¦</p> : (
         <>
           <h1>Dependency graph</h1>
-          <ul className="plain-list">
-            {graph.dependencies.map((link) => (
-              <li key={link.source + ":" + link.target}>
-                {link.source}:{link.line} → {link.target}
-              </li>
-            ))}
-          </ul>
+          <GraphView graph={graph} selected={selected} onSelect={setSelected} />
         </>
       )}
     </WorkspaceLayout>

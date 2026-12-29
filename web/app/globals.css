@@ -40,3 +40,9 @@ p, li { color: var(--muted); }
 .form-hint, .form-error { font-size: 0.8rem; color: var(--muted); }
 .form-error { color: var(--text); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.graph-view { position: relative; border: 1px solid var(--border); border-radius: 0.25rem; overflow: hidden; }
+.graph-canvas { width: 100%; height: max(60vh, 24rem); background: var(--background); }
+.graph-controls { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; display: flex; gap: var(--space-1); }
+.graph-controls button { border: 1px solid var(--border); background: var(--surface); border-radius: 0.25rem; padding: var(--space-1) var(--space-2); cursor: pointer; }
+.graph-controls button:hover { color: var(--accent); }
