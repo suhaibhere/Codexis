@@ -93,3 +93,20 @@ Limits: 20 MB download, 100 MB unpacked, 20,000 entries, 2,000 source files, 60 
 | 504 | Time limit reached |
 
 Do not expose this API to the internet yet. It has no login or per-user rate limiting.
+## Local web workspace
+
+Start the API from the project root in one terminal.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m uvicorn codexis.api:app --host 127.0.0.1 --port 8000
+~~~
+
+In another terminal, install the web dependencies and start the local UI.
+
+~~~powershell
+npm.cmd --prefix web ci
+npm.cmd --prefix web run dev
+~~~
+
+Open http://localhost:3000. Web checks are available with `npm.cmd --prefix web test`,
+`npm.cmd --prefix web run typecheck` and `npm.cmd --prefix web run build`.
