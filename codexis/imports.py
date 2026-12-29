@@ -25,10 +25,18 @@ class ParseError:
 def extract_imports(path: Path) -> tuple[list[Import], ParseError | None]:
     """Parse a file as data. Never execute its contents."""
     try:
-        with tokenize.open(path) as source:
-            tree = ast.parse(source.read(), filename=str(path))
-    except (SyntaxError, UnicodeError, OSError, LookupError) as error:
+        return _read_imports(path), None
+    except RecursionError:
+        return [], ParseError(path, "File is nested too deeply to analyze")
+    except MemoryError:
+        return [], ParseError(path, "File is too complex to analyze")
+    except (SyntaxError, ValueError, OSError, LookupError) as error:
         return [], ParseError(path, str(error))
+
+
+def _read_imports(path: Path) -> list[Import]:
+    with tokenize.open(path) as source:
+        tree = ast.parse(source.read(), filename=str(path))
 
     checking_names = set()
     typing_names = set()
@@ -79,4 +87,4 @@ def extract_imports(path: Path) -> tuple[list[Import], ParseError | None]:
 
     ImportVisitor().visit(tree)
     imports.sort(key=lambda item: (item.line, item.module, item.name or ""))
-    return imports, None
+    return imports

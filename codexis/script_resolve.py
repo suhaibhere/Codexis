@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .imports import Import
 from .resolve import Resolution
-from .tsconfig import PathConfig, mapped_paths
+from .tsconfig import PathConfig, mapped_paths, read_config_text
 
 SCRIPT_EXTENSIONS = (".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts")
 NODE_BUILTINS = {
@@ -30,8 +30,8 @@ def declared_packages(root: Path, files: list[Path]) -> dict[Path, set[str]]:
         if not manifest.is_file():
             continue
         try:
-            data = json.loads(manifest.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, ValueError):
+            data = json.loads(read_config_text(manifest, "utf-8"))
+        except (OSError, ValueError, RecursionError):
             continue
         if not isinstance(data, dict):
             continue

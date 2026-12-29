@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 2 complete
-**Next task:** Await review before Phase 3
+**Current phase:** 3 complete
+**Next task:** Await review before Phase 4
 
 ## Done
 
@@ -11,6 +11,8 @@
 - Phase 2: Relative path resolution, extension and index lookup, Node built-ins and declared package reporting.
 - Phase 2: Mixed-language sample, tests and README updates.
 
+- Phase 3: hardened parsing, local FastAPI API, safe public GitHub import with limits and time-outs.
+
 ## Decisions
 
 - The CLI remains the interface.
@@ -19,7 +21,7 @@
 
 ## Known problems
 
-- Runtime imports, escaped script module specifiers, TypeScript path aliases and package export maps are outside static resolution.
+- Runtime imports, escaped script module specifiers, package export maps are outside static resolution.
 - Unknown Python packages and undeclared script packages are reported as unresolved.
 
 ## Python analyzer fixes

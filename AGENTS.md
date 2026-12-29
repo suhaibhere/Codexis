@@ -1,0 +1,45 @@
+# Codexis
+
+A tool that maps how the files in a codebase depend on each other, and shows the evidence for every link.
+
+## Working rules
+- Read this file and PROGRESS.md before starting.
+- Do ONE task at a time, then stop and wait for review.
+- Before coding, state your plan in a few lines and list the files you will touch.
+- Add a failing test first, then make it pass. Never weaken a test.
+- Run all tests and show the real output.
+- No fake data or placeholder features.
+- Never execute code from a repository being analyzed. Read and parse it only.
+- Ask before adding a dependency or changing the architecture.
+- Keep code simple. I must be able to understand and explain it.
+- Never commit secrets. Use `.env` and keep it in `.gitignore`.
+- Free tools and free tiers only.
+- Work only in the single `codexis` project folder. No copies per phase.
+- After each task, update PROGRESS.md.
+
+## Status
+- Phase 1 done: Python analysis
+- Phase 2 done: JavaScript and TypeScript analysis
+- Phase 3 done: local API and public GitHub import
+- Phase 4 not started
+
+## Phase 3 (done): API and public GitHub import
+No database, login, UI or AI in this phase.
+
+| Task | Build | Done when |
+|---|---|---|
+| 3.1 | Harden the analyzer for untrusted input | Symlinked config files are not followed, and one bad or deeply nested file cannot stop a run |
+| 3.2 | FastAPI app with a health check and JSON graph output | API results match the command line on the samples |
+| 3.3 | Accept only `https://github.com/owner/repo` links | Other hosts, local paths and malformed links are rejected |
+| 3.4 | Download into a temporary folder, without running hooks or fetching submodules | Path traversal and symlink tests pass, and the folder is always deleted |
+| 3.5 | Limits on repository size, file count, file size and time | Each limit returns a clear error |
+| 3.6 | Clear errors and README | Missing or private repositories and GitHub rate limits are explained |
+
+Run the API locally only. Do not deploy it until phase 5.
+
+## Later phases (do not start until I say)
+4. 2D graph UI in Next.js and TypeScript: search and file details
+5. Deploy a live demo and write documentation
+6. Extras, one at a time: 3D explorer, AI assistant, login and private repositories
+
+Java support comes after these.

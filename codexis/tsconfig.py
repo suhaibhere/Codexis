@@ -14,8 +14,22 @@ class PathConfig:
     paths: dict[str, list[str]]
 
 
+MAX_CONFIG_BYTES = 1_000_000
+
+
+def read_config_text(path: Path, encoding: str) -> str:
+    """Read a project config file, refusing links and oversized files."""
+    if path.is_symlink():
+        raise ValueError(f"Config file is a symlink: {path}")
+    with path.open("rb") as stream:
+        data = stream.read(MAX_CONFIG_BYTES + 1)
+    if len(data) > MAX_CONFIG_BYTES:
+        raise ValueError(f"Config file is too large: {path}")
+    return data.decode(encoding)
+
+
 def read_jsonc(path: Path) -> object:
-    text = path.read_text(encoding="utf-8-sig")
+    text = read_config_text(path, "utf-8-sig")
     # Preserve quoted strings while removing comments and trailing commas.
     tokens = re.compile(r'"(?:\\.|[^"\\])*"|//[^\r\n]*|/\*[\s\S]*?\*/|,(?=\s*[}\]])')
     text = tokens.sub(lambda match: match.group() if match.group().startswith('"') else " ", text)
@@ -29,11 +43,11 @@ def load_path_configs(root: Path, files: list[Path]) -> dict[Path, PathConfig]:
     configs = {}
     for directory in sorted(directories):
         path = directory / "tsconfig.json"
-        if not path.is_file() or path.is_symlink():
+        if not path.is_file():
             continue
         try:
             data = read_jsonc(path)
-        except (OSError, UnicodeError, ValueError):
+        except (OSError, ValueError, RecursionError):
             continue
         options = data.get("compilerOptions", {}) if isinstance(data, dict) else {}
         if not isinstance(options, dict):

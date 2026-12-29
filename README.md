@@ -4,7 +4,7 @@ Codexis maps Python, JavaScript and TypeScript file dependencies and shows the s
 
 ## Setup
 
-Use standard CPython 3.10 or newer. From the project directory, create and activate a virtual environment, then install the project and test dependencies.
+Use standard CPython 3.12 or newer. From the project directory, create and activate a virtual environment, then install the project and test dependencies.
 
 ~~~powershell
 python -m venv .venv
@@ -64,3 +64,32 @@ Type-only TypeScript imports, re-exports and type queries are labeled and exclud
 ## Scope
 
 Discovery skips Git metadata, common virtual environments, directories containing `pyvenv.cfg`, Python caches, `node_modules`, `dist`, `build` and `.next`. Directory symlinks are not followed. Python and script modules are resolved within their own languages. DFS reports cycles encountered on back edges and does not enumerate every possible simple cycle.
+
+## API (local only)
+
+```powershell
+pip install -e ".[test]"
+python -m uvicorn codexis.api:app --reload
+```
+
+Open http://127.0.0.1:8000/docs to try it.
+
+- `GET /health`
+- `GET /samples/cycle/graph` and `GET /samples/scripts/graph`
+- `POST /analyze` with `{"url": "https://github.com/owner/repo"}`
+
+Only public repositories are supported. The code is downloaded as an archive into a temporary folder, never executed, and deleted afterwards. Links in the archive are ignored.
+
+Limits: 20 MB download, 100 MB unpacked, 20,000 entries, 2,000 source files, 60 seconds each for download and analysis, one analysis at a time. Files over 1 MB are skipped and listed under `skipped`.
+
+| Status | Meaning |
+|---|---|
+| 400 | Not a `https://github.com/owner/repo` link |
+| 404 | Repository missing, private or empty |
+| 413 | A size or count limit was exceeded |
+| 422 | Analysis failed |
+| 429 | GitHub rate limit, or another analysis is running |
+| 502 | GitHub or archive problem |
+| 504 | Time limit reached |
+
+Do not expose this API to the internet yet. It has no login or per-user rate limiting.
