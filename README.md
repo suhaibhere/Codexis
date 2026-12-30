@@ -133,3 +133,10 @@ Use Tab to move between controls. Focus the graph and use arrow keys to pan,
 plus or minus to zoom, 0 to fit, and Escape to clear the selected file.
 The file list provides keyboard access to every node. On narrow screens the
 graph, sidebar and details appear in a vertical layout.
+
+## Local protections
+
+- The web app and API listen on this computer only, and accept only `localhost` or `127.0.0.1` as host names. Set `CODEXIS_ALLOWED_HOSTS` (comma separated) to change this for deployment.
+- The web relay accepts only JSON from the app's own page.
+- A repository may have at most 100,000 imports and produce a 10 MB result.
+- There is no rate limit or hard memory limit yet. Add both before deploying.

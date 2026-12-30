@@ -1,9 +1,11 @@
 """Local HTTP API. Run: python -m uvicorn codexis.api:app --reload"""
 
+import os
 from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field
 
 from .github import ImportFailed, analyze_repository
@@ -14,6 +16,10 @@ SAMPLES = Path(__file__).resolve().parent.parent / "samples"
 SAMPLE_NAMES = ("cycle", "scripts")
 
 app = FastAPI(title="Codexis")
+# Refuse requests addressed to other host names (protects against DNS rebinding).
+allowed_hosts = os.environ.get("CODEXIS_ALLOWED_HOSTS") or "localhost,127.0.0.1"
+app.add_middleware(TrustedHostMiddleware,
+                   allowed_hosts=[host.strip() for host in allowed_hosts.split(",")])
 analysis_lock = Lock()
 
 

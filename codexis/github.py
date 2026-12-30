@@ -12,6 +12,7 @@ import time
 import httpx
 
 from .script_resolve import SCRIPT_EXTENSIONS
+from .worker import TOO_MANY_IMPORTS
 
 MAX_DOWNLOAD_BYTES = 20_000_000
 MAX_EXTRACTED_BYTES = 100_000_000
@@ -20,6 +21,11 @@ MAX_SOURCE_FILES = 2_000
 MAX_FILE_BYTES = 1_000_000
 DOWNLOAD_SECONDS = 60
 ANALYSIS_SECONDS = 60
+MAX_RESULT_BYTES = 10_000_000
+
+# Names Windows treats as devices, with or without an extension.
+RESERVED_NAMES = {"con", "prn", "aux", "nul",
+                  *(f"{device}{number}" for device in ("com", "lpt") for number in range(1, 10))}
 
 # Only these are written to disk. Everything else in the archive is ignored.
 SOURCE_SUFFIXES = {".py", *SCRIPT_EXTENSIONS}
@@ -28,6 +34,15 @@ CONFIG_NAMES = {"package.json", "tsconfig.json", "pyvenv.cfg"}
 URL_PATTERN = re.compile(
     r"https://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9._-]{1,100})/?"
 )
+
+
+def unsafe_part(part: str) -> bool:
+    return (
+        part == ".."
+        or part.endswith((".", " "))
+        or any(character in '<>:"|?*\\' or ord(character) < 32 for character in part)
+        or part.split(".")[0].strip().lower() in RESERVED_NAMES
+    )
 
 
 class ImportFailed(Exception):
@@ -93,7 +108,7 @@ def extract(archive: Path, destination: Path) -> list[dict]:
                     continue
                 # GitHub puts everything inside one top folder. Remove it.
                 parts = PurePosixPath(member.name).parts[1:]
-                if not parts or any(part == ".." or "\\" in part or ":" in part for part in parts):
+                if not parts or any(unsafe_part(part) for part in parts):
                     continue
                 name = "/".join(parts)
                 is_source = PurePosixPath(name).suffix in SOURCE_SUFFIXES
@@ -117,17 +132,24 @@ def extract(archive: Path, destination: Path) -> list[dict]:
 
 def run_analysis(folder: Path) -> dict:
     package_parent = Path(__file__).resolve().parent.parent
+    # Write to a file so a huge result is never read into this process.
+    output_path = folder.parent.parent / "result.json"
     try:
-        result = subprocess.run(
-            [sys.executable, "-m", "codexis.worker", str(folder)],
-            cwd=package_parent,  # never the downloaded folder
-            capture_output=True, text=True, timeout=ANALYSIS_SECONDS, check=False,
-        )
+        with output_path.open("wb") as output:
+            result = subprocess.run(
+                [sys.executable, "-m", "codexis.worker", str(folder)],
+                cwd=package_parent,  # never the downloaded folder
+                stdout=output, stderr=subprocess.DEVNULL, timeout=ANALYSIS_SECONDS, check=False,
+            )
     except subprocess.TimeoutExpired as error:
         raise ImportFailed(504, "Analysis took too long.") from error
+    if result.returncode == TOO_MANY_IMPORTS:
+        raise ImportFailed(413, "Repository has too many imports to analyze.")
     if result.returncode != 0:
         raise ImportFailed(422, "This repository could not be analyzed.")
-    return json.loads(result.stdout)
+    if output_path.stat().st_size > MAX_RESULT_BYTES:
+        raise ImportFailed(413, "The analysis result is larger than 10 MB.")
+    return json.loads(output_path.read_bytes())
 
 
 def analyze_repository(url: str, client: httpx.Client | None = None) -> dict:
@@ -140,7 +162,8 @@ def analyze_repository(url: str, client: httpx.Client | None = None) -> dict:
             workspace = Path(temporary).resolve()
             archive = workspace / "download.tar.gz"
             download(owner, repo, archive, client)
-            folder = workspace / repo
+            folder = workspace / "source" / repo
+            folder.parent.mkdir()
             skipped = extract(archive, folder)
             result = run_analysis(folder)
     finally:

@@ -3,10 +3,11 @@
 from pathlib import Path
 import tokenize
 
-from .graph import Graph, find_cycles
+from .graph import Graph, iter_cycles
 
 MAX_CYCLES = 100
 MAX_IMPORT_TEXT = 200
+MAX_ADDITIONAL_LINES = 20
 
 
 def graph_to_dict(root: Path, graph: Graph) -> dict:
@@ -29,9 +30,14 @@ def graph_to_dict(root: Path, graph: Graph) -> dict:
         return lines[line - 1][:MAX_IMPORT_TEXT] if 1 <= line <= len(lines) else ""
 
     def entry(item) -> dict:
-        return {"source": name(item.source), "line": item.line, "name": item.name}
+        return {"source": name(item.source), "line": item.line, "name": item.name[:MAX_IMPORT_TEXT]}
 
-    cycles = find_cycles(graph)
+    cycles = []
+    cycle_count = 0
+    for cycle in iter_cycles(graph):
+        cycle_count += 1
+        if len(cycles) < MAX_CYCLES:
+            cycles.append([name(path) for path in cycle])
     return {
         "files": [name(path) for path in graph.files],
         "dependencies": [
@@ -40,9 +46,10 @@ def graph_to_dict(root: Path, graph: Graph) -> dict:
                 "target": name(link.target),
                 "line": link.line,
                 "import_text": import_text(link.source, link.line),
-                "additional_lines": list(link.additional_lines),
+                "additional_lines": list(link.additional_lines[:MAX_ADDITIONAL_LINES]),
                 "additional_import_texts": [
-                    import_text(link.source, line) for line in link.additional_lines
+                    import_text(link.source, line)
+                    for line in link.additional_lines[:MAX_ADDITIONAL_LINES]
                 ],
                 "inferred": link.inferred,
                 "type_checking": link.type_checking,
@@ -55,8 +62,8 @@ def graph_to_dict(root: Path, graph: Graph) -> dict:
             {**entry(item), "candidates": [name(path) for path in item.candidates]}
             for item in graph.ambiguous
         ],
-        "cycles": [[name(path) for path in cycle] for cycle in cycles[:MAX_CYCLES]],
-        "cycle_count": len(cycles),
+        "cycles": cycles,
+        "cycle_count": cycle_count,
         "errors": [
             {"file": name(error.file), "message": error.message.replace(str(root), ".")}
             for error in graph.errors

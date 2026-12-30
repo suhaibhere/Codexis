@@ -11,6 +11,13 @@ from .script_resolve import declared_packages, resolve_script_import
 from .tsconfig import load_path_configs
 
 
+MAX_IMPORTS = 100_000
+
+
+class TooManyImports(ValueError):
+    """The project has more import statements than we are willing to hold in memory."""
+
+
 @dataclass(frozen=True)
 class Link:
     source: Path
@@ -48,11 +55,15 @@ def build_graph(root: Path) -> Graph:
     manifests = declared_packages(root, list(script_files))
     configs = load_path_configs(root, list(script_files))
     graph = Graph(files)
+    import_count = 0
     for path in files:
         imports, error = extract_imports(path) if path.suffix == ".py" else extract_script_imports(path)
         if error:
             graph.errors.append(error)
             continue
+        import_count += len(imports)
+        if import_count > MAX_IMPORTS:
+            raise TooManyImports(f"Project has more than {MAX_IMPORTS} imports.")
         for item in imports:
             result = (resolve_import(root, item, index) if path.suffix == ".py"
                       else resolve_script_import(root, item, script_files, manifests, configs))
@@ -95,6 +106,11 @@ def build_graph(root: Path) -> Graph:
 
 def find_cycles(graph: Graph) -> list[list[Path]]:
     """Return cycles encountered on DFS back edges, including the closing file."""
+    return list(iter_cycles(graph))
+
+
+def iter_cycles(graph: Graph):
+    """Yield one cycle at a time, so callers do not have to keep all of them."""
     adjacency = {path: set() for path in graph.files}
     for link in graph.links:
         if not link.type_checking:
@@ -102,7 +118,6 @@ def find_cycles(graph: Graph) -> list[list[Path]]:
     finished = set()
     active = {}
     path = []
-    cycles = []
     for start in graph.files:
         if start in finished:
             continue
@@ -118,9 +133,8 @@ def find_cycles(graph: Graph) -> list[list[Path]]:
                 del active[node]
                 finished.add(node)
             elif target in active:
-                cycles.append(path[active[target]:] + [target])
+                yield path[active[target]:] + [target]
             elif target not in finished:
                 active[target] = len(path)
                 path.append(target)
                 stack.append((target, iter(sorted(adjacency[target]))))
-    return cycles

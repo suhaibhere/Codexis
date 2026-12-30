@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from codexis import api
 
-client = TestClient(api.app)
+client = TestClient(api.app, base_url="http://127.0.0.1")
 
 
 def test_health():

@@ -4,13 +4,19 @@ import json
 from pathlib import Path
 import sys
 
-from .graph import build_graph
+from .graph import TooManyImports, build_graph
 from .serialize import graph_to_dict
+
+TOO_MANY_IMPORTS = 3
 
 
 def main() -> int:
     root = Path(sys.argv[1]).resolve()
-    json.dump(graph_to_dict(root, build_graph(root)), sys.stdout)
+    try:
+        graph = build_graph(root)
+    except TooManyImports:
+        return TOO_MANY_IMPORTS
+    json.dump(graph_to_dict(root, graph), sys.stdout)
     return 0
 
 
