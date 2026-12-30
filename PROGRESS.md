@@ -71,3 +71,9 @@ Item 6 was interpreted as a collision between a Python module file and a package
 - Increased initial graph fit size, arranged files in directed rows, and improved label and arrow visibility.
 
 - Enlarged labels inside graph nodes and added spacing for compact directed layouts.
+
+## Phase 6: 3D view
+
+- A complete: Runtime dependency depth uses longest paths between strongly
+  connected components. Cycle members share a layer and isolated files start at 0.
+- B–F pending. Stop after C for review.

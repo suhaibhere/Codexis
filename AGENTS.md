@@ -24,7 +24,8 @@ A tool that maps how the files in a codebase depend on each other, and shows the
 - Phase 4 done: 2D graph UI
 - Phase 5 setup complete: local API configuration and documentation
 - Separate review fixes recorded in e3d79ec. Rate limiting, a hard memory limit and CodeQL remain before deployment.
-- Next planned work: 3D design, not started. Deployment comes last.
+- Phase 6, 3D view: in progress.
+- Deployment and remaining security work come later. Deployment comes last.
 - Next.js generates web/AGENTS.md. Ask before upgrading packages.
 
 ## Phase 3 (done): API and public GitHub import
@@ -44,12 +45,14 @@ Run the API locally only. Do not deploy it until phase 5.
 ## Phase 4 (done): 2D graph UI
 UI goes in web/. Use Next.js, React, TypeScript, Cytoscape.js and Vitest
 (including react-dom and type definitions). These are approved; ask before
-adding anything else. No 3D, AI, login, database or deployment.
+adding anything else. The 3D dependencies are approved in Phase 6.
+No AI, login, database or deployment in this phase.
 
 Layout: top bar with repo link and Analyze; left sidebar with search, cycles
 and unresolved imports; graph in the middle; file details on the right.
 Design: dark, minimal, one accent colour, subtle borders, shared colour, font
-and spacing values. No gradients, glass effects or stat cards.
+and spacing values. No glass effects or stat cards. The CSS starry background
+described in Phase 6 is approved.
 Show repository file names and code as plain text only, never as HTML.
 
 - 4.1 Add each import line's text (max 200 characters) to the API output.
@@ -64,7 +67,24 @@ Show repository file names and code as plain text only, never as HTML.
 - 4.7 Folder grouping, collapsed by default on large repos.
 - 4.8 Keyboard use, narrow screens and README.
 
-## Later phases (do not start until I say)
-5. Deploy a live demo and write documentation
-6. Extras, one at a time: 3D explorer, AI assistant, login and private repositories
-Java support comes after these.
+## Phase 6 (current): 3D view
+Approved additions are three, @react-three/fiber and @react-three/drei.
+
+- A. Pure depth layers with tests. Runtime importers sit above their imports
+  by longest path. Files in a cycle share a layer. Ignore type-only links.
+- B. Add a 3D/2D toggle. Show layer planes and labels, directed arrows, file
+  names, incoming-link node sizes, faded unlinked files and highlighted cycles.
+  Support rotate, zoom, pan and fit.
+- C. Select nodes in the existing file details panel and highlight links with
+  line numbers. Support sidebar search and highlighting in 3D.
+- D. For more than 100 files, show folders first and expand on click.
+- E. Add a CSS-only dark navy starry background with faint purple and teal
+  glows, slow drifting and twinkling stars, and readable translucent panels.
+- F. Fall back to 2D without WebGL. Respect reduced motion, support keyboard
+  use and update the README.
+
+Show file names as plain text. Commit each task locally. Stop after C for review.
+
+## Later work (do not start until I say)
+- Remaining security work, then deployment last.
+- AI assistant, login, private repositories and Java support remain planned.
