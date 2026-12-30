@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 4 complete
-**Next task:** 5 (awaiting approval)
+**Current phase:** 5 setup in progress
+**Next task:** Deployment (awaiting approval)
 
 ## Done
 
@@ -20,6 +20,7 @@
 - Phase 4, 4.6: Search, cycles and unresolved imports can highlight matching graph files.
 - Phase 4, 4.7: Nested folders can be expanded and collapse by default above 100 files.
 - Phase 4, 4.8: Keyboard graph controls, skip link, narrow-screen layout and web usage documentation.
+- Phase 5 setup: Configurable web API address, environment example and local startup instructions.
 
 ## Decisions
 

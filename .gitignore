@@ -3,6 +3,8 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+.env.*
+!web/.env.example
 
 # Local development and generated deliverables
 work/

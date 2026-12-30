@@ -1,6 +1,7 @@
 export async function forwardToApi(path: string, options: RequestInit = {}): Promise<Response> {
   try {
-    const response = await fetch("http://127.0.0.1:8000" + path, {
+    const apiUrl = (process.env.CODEXIS_API_URL?.trim() || "http://127.0.0.1:8000").replace(/\/+$/, "");
+    const response = await fetch(apiUrl + path, {
       ...options,
       cache: "no-store",
     });
