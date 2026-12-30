@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { analyzeRepository, loadSampleGraph } from "../lib/api";
 import type { Graph } from "../lib/graph";
 import { RepositoryForm } from "./repository-form";
-import { GraphView } from "./graph-view";
+import { GraphDisplay } from "./graph-display";
 import { WorkspaceLayout } from "./workspace-layout";
 import { FileDetails } from "./file-details";
 import { matchingFiles } from "../lib/file-search";
@@ -105,7 +105,7 @@ export function Workspace() {
         {graph && <span className="graph-count">{graph.files.length} files / {graph.dependencies.length} links</span>}
       </div>
       {analyzing ? <p role="status">Analyzing repository...</p> : loadError ? <p role="alert">{loadError}</p> : !graph ? <p role="status">Loading graph...</p> : (
-        <GraphView graph={graph} selected={selected} highlighted={highlighted} onSelect={setSelected} />
+        <GraphDisplay graph={graph} selected={selected} highlighted={highlighted} onSelect={setSelected} />
       )}
     </WorkspaceLayout>
   );

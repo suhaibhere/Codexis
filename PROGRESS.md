@@ -76,4 +76,6 @@ Item 6 was interpreted as a collision between a Python module file and a package
 
 - A complete: Runtime dependency depth uses longest paths between strongly
   connected components. Cycle members share a layer and isolated files start at 0.
-- B–F pending. Stop after C for review.
+- B complete: Toggle between the existing 2D graph and a 3D view with
+  layer planes, labels, directional arrows, cycle colours and orbit controls.
+- C–F pending. Stop after C for review.
