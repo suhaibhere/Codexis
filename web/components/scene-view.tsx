@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Box3, DoubleSide, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import type { Graph } from "../lib/graph";
 import { sceneData, type Position } from "../lib/scene-data";
+import { sceneEdgeKey, sceneFocus } from "../lib/scene-focus";
 
 type Scene = ReturnType<typeof sceneData>;
 const up = new Vector3(0, 1, 0);
@@ -34,8 +35,9 @@ function CameraControls({ scene, fitVersion }: { scene: Scene; fitVersion: numbe
   return <OrbitControls ref={controls} makeDefault enableDamping={false} />;
 }
 
-function Arrow({ from, to, targetRadius, cycle, typeOnly }: {
+function Arrow({ from, to, targetRadius, cycle, typeOnly, related, dimmed, lineLabel }: {
   from: Position; to: Position; targetRadius: number; cycle: boolean; typeOnly: boolean;
+  related: boolean; dimmed: boolean; lineLabel: string;
 }) {
   const geometry = useMemo(() => {
     const start = new Vector3(...from);
@@ -51,23 +53,30 @@ function Arrow({ from, to, targetRadius, cycle, typeOnly }: {
     };
   }, [from, to, targetRadius]);
   if (!geometry) return null;
-  const colour = cycle ? colours.cycle : colours.edge;
+  const colour = related ? colours.node : cycle ? colours.cycle : colours.edge;
+  const opacity = dimmed ? 0.12 : typeOnly ? 0.35 : 1;
   return (
     <group position={geometry.start} quaternion={geometry.rotation}>
       <mesh position={[0, Math.max(0, geometry.length - 0.3) / 2, 0]}>
         <cylinderGeometry args={[0.025, 0.025, Math.max(0.01, geometry.length - 0.3), 6]} />
-        <meshBasicMaterial color={colour} transparent opacity={typeOnly ? 0.35 : 0.8} />
+        <meshBasicMaterial color={colour} transparent opacity={opacity * 0.8} />
       </mesh>
       <mesh position={[0, geometry.length - 0.15, 0]}>
         <coneGeometry args={[0.12, 0.3, 8]} />
-        <meshBasicMaterial color={colour} transparent opacity={typeOnly ? 0.35 : 1} />
+        <meshBasicMaterial color={colour} transparent opacity={opacity} />
       </mesh>
+      {related && <Html position={[0, geometry.length / 2, 0]} center zIndexRange={[6, 3]} style={{ pointerEvents: "none" }}>
+        <span className="scene-line-label">Line {lineLabel}</span>
+      </Html>}
     </group>
   );
 }
 
-export default function SceneView({ graph }: { graph: Graph }) {
+export default function SceneView({ graph, selected, highlighted, onSelect }: {
+  graph: Graph; selected: string; highlighted: string[] | null; onSelect: (file: string) => void;
+}) {
   const scene = useMemo(() => sceneData(graph.files, graph.dependencies, graph.cycles), [graph]);
+  const focus = useMemo(() => sceneFocus(graph, selected, highlighted), [graph, selected, highlighted]);
   const nodes = useMemo(() => new Map(scene.nodes.map((node) => [node.file, node])), [scene]);
   const [fitVersion, setFitVersion] = useState(0);
   if (!scene.nodes.length) return <p>No source files found.</p>;
@@ -96,21 +105,26 @@ export default function SceneView({ graph }: { graph: Graph }) {
           {scene.edges.map((edge) => {
             const from = nodes.get(edge.source)!;
             const to = nodes.get(edge.target)!;
+            const state = focus.edges.get(sceneEdgeKey(edge.source, edge.target))!;
             return <Arrow key={JSON.stringify([edge.source, edge.target])} from={from.position} to={to.position}
-              targetRadius={to.radius} cycle={edge.cycle} typeOnly={edge.typeOnly} />;
+              targetRadius={to.radius} cycle={edge.cycle} typeOnly={edge.typeOnly} {...state} />;
           })}
-          {scene.nodes.map((node) => (
+          {scene.nodes.map((node) => {
+            const state = focus.nodes.get(node.file)!;
+            return (
             <group key={node.file} position={node.position}>
-              <mesh>
+              <mesh onClick={(event) => { event.stopPropagation(); onSelect(node.file); }}>
                 <sphereGeometry args={[node.radius, 18, 14]} />
-                <meshStandardMaterial color={node.cycle ? colours.cycle : colours.node}
-                  transparent opacity={node.isolated ? 0.35 : 1} />
+                <meshStandardMaterial color={state.selected || state.highlighted ? "#b5f3e5" : node.cycle ? colours.cycle : colours.node}
+                  emissive={state.selected ? "#245b50" : "#000000"}
+                  transparent opacity={state.dimmed ? 0.12 : node.isolated && !state.selected ? 0.35 : 1} />
               </mesh>
-              <Html position={[0, node.radius + 0.35, 0]} center zIndexRange={[5, 2]}>
-                <span className="scene-label" title={node.file}>{node.file}</span>
+              <Html position={[0, node.radius + 0.35, 0]} center zIndexRange={[5, 2]} style={{ pointerEvents: "none" }}>
+                <span className={`scene-label${state.dimmed ? " scene-dimmed" : ""}`} title={node.file}>{node.file}</span>
               </Html>
             </group>
-          ))}
+            );
+          })}
         </Canvas>
       </div>
     </section>

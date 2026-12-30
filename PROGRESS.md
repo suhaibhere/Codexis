@@ -78,4 +78,6 @@ Item 6 was interpreted as a collision between a Python module file and a package
   connected components. Cycle members share a layer and isolated files start at 0.
 - B complete: Toggle between the existing 2D graph and a 3D view with
   layer planes, labels, directional arrows, cycle colours and orbit controls.
-- C–F pending. Stop after C for review.
+- C complete: Selecting 3D nodes opens the existing file details panel.
+  Related links show line numbers and sidebar highlights apply in 3D.
+- D–F pending. Stopped after C for review.

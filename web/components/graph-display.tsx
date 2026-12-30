@@ -23,7 +23,7 @@ export function GraphDisplay(props: Props) {
   return (
     <>
       <div className="view-toolbar"><ViewToggle view={view} onChange={setView} /></div>
-      {view === "2d" ? <GraphView {...props} /> : <SceneView graph={props.graph} />}
+      {view === "2d" ? <GraphView {...props} /> : <SceneView {...props} />}
     </>
   );
 }
