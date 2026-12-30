@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 5 setup in progress
-**Next task:** Deployment (awaiting approval)
+**Current phase:** 5 setup complete
+**Next task:** 3D design (not started, awaiting approval)
 
 ## Done
 
@@ -21,12 +21,19 @@
 - Phase 4, 4.7: Nested folders can be expanded and collapse by default above 100 files.
 - Phase 4, 4.8: Keyboard graph controls, skip link, narrow-screen layout and web usage documentation.
 - Phase 5 setup: Configurable web API address, environment example and local startup instructions.
+- Separate review, e3d79ec: Local-only access, same-page JSON relay, import, cycle and result limits, and Windows filename handling. Reported checks passed with 88 Python and 17 web tests.
+
+## Before deployment
+
+- Rate limiting, a hard memory limit and CodeQL remain.
+- Deployment comes last. The 3D design has not started.
 
 ## Decisions
 
 - The CLI remains the interface.
 - The approved dependencies are tree-sitter, tree-sitter-javascript and tree-sitter-typescript.
 - Analyzed source files are never executed.
+- Next.js generates web/AGENTS.md. Ask before upgrading packages.
 
 ## Known problems
 

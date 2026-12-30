@@ -22,6 +22,10 @@ A tool that maps how the files in a codebase depend on each other, and shows the
 - Phase 2 done: JavaScript and TypeScript analysis
 - Phase 3 done: local API and public GitHub import
 - Phase 4 done: 2D graph UI
+- Phase 5 setup complete: local API configuration and documentation
+- Separate review fixes recorded in e3d79ec. Rate limiting, a hard memory limit and CodeQL remain before deployment.
+- Next planned work: 3D design, not started. Deployment comes last.
+- Next.js generates web/AGENTS.md. Ask before upgrading packages.
 
 ## Phase 3 (done): API and public GitHub import
 No database, login, UI or AI in this phase.
