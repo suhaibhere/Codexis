@@ -14,6 +14,7 @@ const SceneView = dynamic(() => import("./scene-view"), {
 type Props = {
   graph: Graph;
   selected: string;
+  selectionVersion: number;
   highlighted: string[] | null;
   onSelect: (file: string) => void;
 };

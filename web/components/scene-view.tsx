@@ -9,6 +9,8 @@ import { sceneData, type Position } from "../lib/scene-data";
 import { sceneEdgeKey, sceneFocus } from "../lib/scene-focus";
 import { fitDistance, planeCorners } from "../lib/scene-layout";
 import { SceneLabels } from "./scene-labels";
+import { foldersToReveal, groupScene } from "../lib/scene-groups";
+import { shortLabels } from "../lib/graph-elements";
 
 type Scene = ReturnType<typeof sceneData>;
 const up = new Vector3(0, 1, 0);
@@ -94,19 +96,47 @@ function Arrow({ from, to, targetRadius, cycle, typeOnly, related, dimmed, lineL
   );
 }
 
-export default function SceneView({ graph, selected, highlighted, onSelect }: {
-  graph: Graph; selected: string; highlighted: string[] | null; onSelect: (file: string) => void;
+export default function SceneView({ graph, selected, selectionVersion, highlighted, onSelect }: {
+  graph: Graph; selected: string; selectionVersion: number; highlighted: string[] | null; onSelect: (file: string) => void;
 }) {
-  const scene = useMemo(() => sceneData(graph.files, graph.dependencies, graph.cycles), [graph]);
-  const focus = useMemo(() => sceneFocus(graph, selected, highlighted), [graph, selected, highlighted]);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  useEffect(() => { setExpanded(new Set()); }, [graph]);
+  useEffect(() => {
+    if (graph.files.length <= 100) return;
+    const reveal = foldersToReveal([...(selected ? [selected] : []), ...(highlighted ?? [])]);
+    if (reveal.size) setExpanded((previous) => new Set([...previous, ...reveal]));
+  }, [graph, selected, selectionVersion, highlighted]);
+  const grouped = useMemo(() => groupScene(graph, expanded), [graph, expanded]);
+  const groupNodes = useMemo(() => new Map(grouped.nodes.map((node) => [node.id, node])), [grouped]);
+  const names = useMemo(() => {
+    const short = shortLabels(grouped.nodes.map((node) => node.path));
+    return new Map(grouped.nodes.map((node) => [node.id,
+      (short.get(node.path) ?? node.path) + (node.kind === "folder" ? "/ (" + node.members.length + ")" : ""),
+    ]));
+  }, [grouped]);
+  const scene = useMemo(() => sceneData(grouped.graph.files, grouped.graph.dependencies, grouped.graph.cycles), [grouped]);
+  const focus = useMemo(() => sceneFocus(grouped.graph, grouped.fileToNode.get(selected) ?? "",
+    highlighted === null ? null : [...new Set(highlighted.flatMap((file) => {
+      const id = grouped.fileToNode.get(file);
+      return id ? [id] : [];
+    }))]), [grouped, selected, highlighted]);
   const nodes = useMemo(() => new Map(scene.nodes.map((node) => [node.file, node])), [scene]);
   const [fitVersion, setFitVersion] = useState(0);
+  function collapseFolder(path: string) {
+    setExpanded((previous) => new Set([...previous].filter((item) => item !== path && !item.startsWith(path + "/"))));
+  }
   if (!scene.nodes.length) return <p>No source files found.</p>;
   return (
     <section className="graph-view" aria-label="3D dependency graph">
       <div className="graph-header">
         <span className="graph-hint">Drag to rotate / Scroll to zoom / Right-drag to pan</span>
-        <button className="scene-fit" onClick={() => setFitVersion((n) => n + 1)}>Fit</button>
+        <div className="scene-actions">
+          {expanded.size > 0 && <details className="scene-folders">
+            <summary>Collapse folders</summary>
+            <div>{[...expanded].sort().map((path) => <button key={path} onClick={() => collapseFolder(path)}>{path}/</button>)}</div>
+          </details>}
+          <button className="scene-fit" onClick={() => setFitVersion((n) => n + 1)}>Fit</button>
+        </div>
       </div>
       <div className="scene-canvas">
         <Canvas camera={{ position: [10, 10, 10], fov: 45 }} dpr={[1, 2]}>
@@ -123,9 +153,14 @@ export default function SceneView({ graph, selected, highlighted, onSelect }: {
           })}
           {scene.nodes.map((node) => {
             const state = focus.nodes.get(node.file)!;
+            const item = groupNodes.get(node.file)!;
             return (
             <group key={node.file} position={node.position}>
-              <mesh onClick={(event) => { event.stopPropagation(); onSelect(node.file); }}>
+              <mesh onClick={(event) => {
+                event.stopPropagation();
+                if (item.kind === "folder") setExpanded((previous) => new Set([...previous, item.path]));
+                else onSelect(item.path);
+              }}>
                 <sphereGeometry args={[node.radius, 18, 14]} />
                 <meshStandardMaterial color={state.selected || state.highlighted ? "#b5f3e5" : node.cycle ? colours.cycle : colours.node}
                   emissive={state.selected ? "#245b50" : "#000000"}
@@ -134,7 +169,7 @@ export default function SceneView({ graph, selected, highlighted, onSelect }: {
             </group>
             );
           })}
-          <SceneLabels scene={scene} focus={focus} />
+          <SceneLabels scene={scene} focus={focus} names={names} linkCounts={grouped.linkCounts} />
         </Canvas>
       </div>
     </section>

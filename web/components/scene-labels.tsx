@@ -3,7 +3,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Sprite, SRGBColorSpace, Vector3 } from "three";
-import { shortLabels } from "../lib/graph-elements";
 import type { sceneData, Position } from "../lib/scene-data";
 import type { sceneFocus } from "../lib/scene-focus";
 import { visibleLabels, type ScreenLabel } from "../lib/scene-layout";
@@ -54,12 +53,12 @@ function LabelSprite({ label, entries }: { label: Label; entries: Map<string, En
   );
 }
 
-export function SceneLabels({ scene, focus }: {
+export function SceneLabels({ scene, focus, names, linkCounts }: {
   scene: ReturnType<typeof sceneData>; focus: ReturnType<typeof sceneFocus>;
+  names: Map<string, string>; linkCounts: Map<string, number>;
 }) {
   const entries = useRef(new Map<string, Entry>());
   const labels = useMemo(() => {
-    const names = shortLabels(scene.nodes.map((node) => node.file));
     const related = new Set<string>();
     for (const edge of scene.edges) {
       const state = focus.edges.get(JSON.stringify([edge.source, edge.target]));
@@ -83,17 +82,18 @@ export function SceneLabels({ scene, focus }: {
     for (const edge of scene.edges) {
       const key = JSON.stringify([edge.source, edge.target]);
       const state = focus.edges.get(key);
-      if (!state?.related) continue;
+      const count = linkCounts.get(key) ?? 1;
+      if (!state?.related && count <= 1) continue;
       const from = nodes.get(edge.source)!.position;
       const to = nodes.get(edge.target)!.position;
       result.push({
-        id: "line:" + key, text: "Line " + state.lineLabel,
+        id: "line:" + key, text: state?.related ? "Line " + state.lineLabel : count + " links",
         position: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + 0.15, (from[2] + to[2]) / 2],
         priority: 2, kind: "line",
       });
     }
     return result;
-  }, [scene, focus]);
+  }, [scene, focus, names, linkCounts]);
 
   useFrame(({ camera, size }) => {
     if (!size.width || !size.height) return;

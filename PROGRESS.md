@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** 6, 3D view fixes in progress
-**Next task:** Large-repository 3D grouping, then WebGL and keyboard support
+**Next task:** WebGL fallback and keyboard support
 
 ## Done
 
@@ -84,4 +84,6 @@ Item 6 was interpreted as a collision between a Python module file and a package
   and the compact graph header.
 - E complete: The supplied CSS sky is rendered behind the app and respects
   reduced motion.
-- D and F remain.
+- D complete: Large 3D graphs start with folders, combine links between
+  collapsed folders and reveal folders for selected or highlighted files.
+- F remains.

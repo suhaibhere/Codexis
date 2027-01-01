@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { analyzeRepository, loadSampleGraph } from "../lib/api";
 import type { Graph } from "../lib/graph";
 import { RepositoryForm } from "./repository-form";
@@ -15,6 +15,11 @@ export function Workspace() {
   const [graph, setGraph] = useState<Graph | null>(null);
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState("");
+  const [selectionVersion, setSelectionVersion] = useState(0);
+  const selectFile = useCallback((file: string) => {
+    setSelected(file);
+    setSelectionVersion((version) => version + 1);
+  }, []);
   const [url, setUrl] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
@@ -76,7 +81,7 @@ export function Workspace() {
             {focus && <button className="detail-link" onClick={() => setFocus(null)}>Clear highlight</button>}
             {graph && !matches.length && <p className="quiet">No matching files.</p>}
             <FileGroups group={groups} selected={selected}
-              expanded={Boolean(query.trim()) || (graph?.files.length ?? 0) <= 100} onSelect={setSelected} />
+              expanded={Boolean(query.trim()) || (graph?.files.length ?? 0) <= 100} onSelect={selectFile} />
           </section>
           <section className="sidebar-section">
             <div className="section-heading"><h2>Cycles</h2><span>{graph?.cycles.length ?? 0}</span></div>
@@ -92,17 +97,18 @@ export function Workspace() {
             {graph?.unresolved.length === 0 && <p className="quiet">No unresolved imports.</p>}
             {graph?.unresolved.map((entry, i) => (
               <button className="detail-link" key={i} onClick={() => {
-                setQuery(""); setFocus([entry.source]); setSelected(entry.source);
+                setQuery(""); setFocus([entry.source]); selectFile(entry.source);
               }}>{entry.source}:{entry.line} / {entry.name}</button>
             ))}
           </section>
         </>
       }
-      details={<FileDetails graph={graph} selected={selected} onSelect={setSelected} />}
+      details={<FileDetails graph={graph} selected={selected} onSelect={selectFile} />}
     >
       {(!graph || analyzing || loadError) && <div className="canvas-heading"><h1>Dependency graph</h1></div>}
       {analyzing ? <p role="status">Analyzing repository...</p> : loadError ? <p role="alert">{loadError}</p> : !graph ? <p role="status">Loading graph...</p> : (
-        <GraphDisplay graph={graph} selected={selected} highlighted={highlighted} onSelect={setSelected} />
+        <GraphDisplay graph={graph} selected={selected} selectionVersion={selectionVersion}
+          highlighted={highlighted} onSelect={selectFile} />
       )}
     </WorkspaceLayout>
   );
