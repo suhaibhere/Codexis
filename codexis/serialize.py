@@ -17,7 +17,7 @@ def graph_to_dict(root: Path, graph: Graph) -> dict:
     def name(path: Path) -> str:
         return path.relative_to(root).as_posix()
 
-    def import_text(path: Path, line: int) -> str:
+    def read_lines(path: Path) -> list[str] | None:
         if path not in source_lines:
             try:
                 source = (tokenize.open(path) if path.suffix == ".py"
@@ -25,8 +25,11 @@ def graph_to_dict(root: Path, graph: Graph) -> dict:
                 with source:
                     source_lines[path] = source.read().splitlines()
             except (OSError, UnicodeError, SyntaxError):
-                source_lines[path] = []
-        lines = source_lines[path]
+                return None
+        return source_lines[path]
+
+    def import_text(path: Path, line: int) -> str:
+        lines = read_lines(path) or []
         return lines[line - 1][:MAX_IMPORT_TEXT] if 1 <= line <= len(lines) else ""
 
     def entry(item) -> dict:
@@ -40,6 +43,10 @@ def graph_to_dict(root: Path, graph: Graph) -> dict:
             cycles.append([name(path) for path in cycle])
     return {
         "files": [name(path) for path in graph.files],
+        "file_lines": {
+            name(path): len(lines) for path in graph.files
+            if (lines := read_lines(path)) is not None
+        },
         "dependencies": [
             {
                 "source": name(link.source),

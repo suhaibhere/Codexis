@@ -1,9 +1,12 @@
+import { useState } from "react";
 import type { Dependency, Graph } from "../lib/graph";
+import { affectedFiles, graphOverview } from "../lib/graph-overview";
 
 type Props = {
   graph: Graph | null;
   selected: string;
   onSelect: (file: string) => void;
+  repository?: string;
 };
 
 function LinkList({ links, outgoing, onSelect }: {
@@ -36,20 +39,37 @@ function LinkList({ links, outgoing, onSelect }: {
   );
 }
 
-export function FileDetails({ graph, selected, onSelect }: Props) {
+export function FileDetails({ graph, selected, onSelect, repository = "Repository" }: Props) {
   const links = graph?.dependencies ?? [];
+  const affected = graph && selected ? affectedFiles(graph, selected) : new Set<string>();
+  const lines = graph && selected ? graph.file_lines?.[selected] : graph ? graphOverview(graph).totalLines : null;
+  const [copied, setCopied] = useState(false);
+  async function copySummary() {
+    if (!graph) return;
+    const summary = selected
+      ? selected + ": " + (lines ?? "unknown") + " lines, affects " + affected.size + " files"
+      : repository + ": " + graph.files.length + " files, " + graph.cycle_count + " import cycles";
+    try { await navigator.clipboard.writeText(summary); setCopied(true); }
+    catch { setCopied(false); }
+  }
   return (
     <>
-      <div className="section-heading"><h2>File details</h2></div>
-      {!selected ? (
-        <div className="details-empty">
-          <span className="file-outline" aria-hidden="true" />
-          <strong>No file selected</strong>
-          <p>Select a node or file to inspect it.</p>
-        </div>
-      ) : (
+      <h2 className="visually-hidden">File details</h2>
+      {graph && <>
+        <h3 className="inspector-title">{selected ? selected.split("/").pop() : repository}</h3>
+        <p className="inspector-path">{selected || "Repository overview"}</p>
+        <dl className="inspector-stats">
+          <div><dt>Lines</dt><dd>{lines?.toLocaleString() ?? "—"}</dd></div>
+          <div><dt>{selected ? "Files affected" : "Files"}</dt><dd>{selected ? affected.size : graph.files.length}</dd></div>
+          {!selected && <><div><dt>Links</dt><dd>{links.length}</dd></div>
+            <div><dt>Import cycles</dt><dd>{graph.cycle_count}</dd></div></>}
+        </dl>
+        {selected && <p>{affected.size
+          ? "A change may affect " + affected.size + " other files through runtime imports."
+          : "No other files import this file through runtime links."}</p>}
+      </>}
+      {selected && (
         <>
-          <p className="selected-path">{selected}</p>
           <section className="detail-section">
             <h3>Imports</h3>
             <LinkList links={links.filter((link) => link.source === selected)} outgoing onSelect={onSelect} />
@@ -60,6 +80,9 @@ export function FileDetails({ graph, selected, onSelect }: Props) {
           </section>
         </>
       )}
+      {graph && <button className="copy-summary" onClick={() => { setCopied(false); void copySummary(); }}>
+        {copied ? "Copied" : "Copy summary"}
+      </button>}
     </>
   );
 }

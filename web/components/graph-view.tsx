@@ -5,6 +5,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { Graph } from "../lib/graph";
 import { fileId, graphElements } from "../lib/graph-elements";
 import { fitGraph, graphKeyAction } from "../lib/graph-viewport";
+import { affectedFiles } from "../lib/graph-overview";
 
 type Props = {
   graph: Graph;
@@ -38,11 +39,10 @@ export function GraphView({ graph, selected, highlighted, onSelect }: Props) {
         {
           selector: "node",
           style: {
-            "background-color": colour("--surface-raised"), "border-color": colour("--border-strong"), "border-width": 1,
-            "shape": "round-rectangle", "width": "label", "height": 28, "padding": "8px",
-            "label": "data(label)", "color": colour("--text"), "font-size": 14,
-            "font-family": "monospace", "text-valign": "center", "text-halign": "center",
-            "text-wrap": "ellipsis", "text-max-width": "220px",
+            "background-color": "data(colour)", "border-color": colour("--border-strong"), "border-width": 1,
+            "shape": "ellipse", "width": 20, "height": 20,
+            "label": "", "color": colour("--text"), "font-size": 12,
+            "font-family": "system-ui", "text-valign": "top", "text-margin-y": -5,
           },
         },
         {
@@ -63,6 +63,10 @@ export function GraphView({ graph, selected, highlighted, onSelect }: Props) {
         },
         { selector: "edge.type-only", style: { "line-style": "dashed" } },
         { selector: ".dimmed", style: { "opacity": 0.2 } },
+        { selector: "node.cycle-file", style: { "border-color": "#ff6259", "border-width": 2 } },
+        { selector: "edge.cycle-link", style: { "line-color": "#ff6259", "target-arrow-color": "#ff6259" } },
+        { selector: "node.affected", style: { "background-color": "#ffd08a" } },
+        { selector: "node.hovered, node.selected-file, node.highlighted", style: { "label": "data(label)" } },
         { selector: "node.highlighted", style: { "border-color": colour("--accent"), "border-width": 2 } },
         { selector: "node.selected-file", style: {
           "background-color": colour("--accent"), "border-color": colour("--accent"), "color": colour("--background"),
@@ -70,6 +74,8 @@ export function GraphView({ graph, selected, highlighted, onSelect }: Props) {
       ],
     });
     cy.on("tap", "node", (event) => onSelect(event.target.data("path") as string));
+    cy.on("mouseover", "node", (event) => event.target.addClass("hovered"));
+    cy.on("mouseout", "node", (event) => event.target.removeClass("hovered"));
     const observer = new ResizeObserver(() => {
       if (!container.current?.clientWidth || !container.current.clientHeight) return;
       cy.resize();
@@ -83,9 +89,10 @@ export function GraphView({ graph, selected, highlighted, onSelect }: Props) {
   useEffect(() => {
     const cy = instance.current;
     if (!cy) return;
-    cy.nodes().removeClass("selected-file");
+    cy.nodes().removeClass("selected-file affected");
     cy.edges().removeClass("related");
     if (selected) {
+      for (const file of affectedFiles(graph, selected)) cy.getElementById(fileId(file)).addClass("affected");
       const node = cy.getElementById(fileId(selected));
       node.addClass("selected-file");
       node.connectedEdges().addClass("related");
