@@ -134,6 +134,24 @@ plus or minus to zoom, 0 to fit, and Escape to clear the selected file.
 The file list provides keyboard access to every node. On narrow screens the
 graph, sidebar and details appear in a vertical layout.
 
+### 3D view
+
+Choose 3D above the graph to explore runtime dependency layers. Importers sit
+above their dependencies, and files in a cycle share a layer. Type-only links
+do not affect depth. Larger nodes have more incoming links. Use the view toggle
+to return to the 2D graph.
+
+Drag to rotate, scroll to zoom and right-drag to pan. Fit restores the view.
+For keyboard navigation, Tab to the 3D graph and use the arrow keys to rotate,
+Shift + arrows to pan, plus or minus to zoom, 0 to fit and Escape to clear the
+selection. Browse nodes provides buttons for selecting files and expanding
+folders. Collapse folders returns expanded folders to their grouped view.
+Search and cycle selections reveal the relevant folders automatically.
+
+Projects with more than 100 files start with folders collapsed. If WebGL is
+unavailable or its context is lost, the workspace returns to 2D. The background
+respects the system's reduced-motion preference.
+
 ## Local protections
 
 - The web app and API listen on this computer only, and accept only `localhost` or `127.0.0.1` as host names. Set `CODEXIS_ALLOWED_HOSTS` (comma separated) to change this for deployment.

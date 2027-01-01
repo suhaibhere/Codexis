@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 5 setup complete
-**Next task:** 3D design (not started, awaiting approval)
+**Current phase:** 6, 3D view fixes in progress
+**Next task:** WebGL fallback and keyboard support
 
 ## Done
 
@@ -26,7 +26,7 @@
 ## Before deployment
 
 - Rate limiting, a hard memory limit and CodeQL remain.
-- Deployment comes last. The 3D design has not started.
+- Deployment comes last.
 
 ## Decisions
 
@@ -71,3 +71,22 @@ Item 6 was interpreted as a collision between a Python module file and a package
 - Increased initial graph fit size, arranged files in directed rows, and improved label and arrow visibility.
 
 - Enlarged labels inside graph nodes and added spacing for compact directed layouts.
+
+## Phase 6: 3D view
+
+- A complete: Runtime dependency depth uses longest paths between strongly
+  connected components. Cycle members share a layer and isolated files start at 0.
+- B complete: Toggle between the existing 2D graph and a 3D view with
+  layer planes, labels, directional arrows, cycle colours and orbit controls.
+- C complete: Selecting 3D nodes opens the existing file details panel.
+  Related links show line numbers and sidebar highlights apply in 3D.
+- Task 1 complete: Canvas sprite labels, projected plane fitting, wider planes
+  and the compact graph header.
+- E complete: The supplied CSS sky is rendered behind the app and respects
+  reduced motion.
+- D complete: Large 3D graphs start with folders, combine links between
+  collapsed folders and reveal folders for selected or highlighted files.
+- F complete: WebGL failures and context loss return to 2D with a message.
+  Keyboard controls cover camera movement, node selection and folder expansion.
+  The README documents the controls and reduced-motion background.
+- Phase 6 complete. Remaining security work and deployment await approval.

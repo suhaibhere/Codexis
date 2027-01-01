@@ -5,7 +5,7 @@ export function fileId(path: string): string {
   return "file:" + path;
 }
 
-function shortLabels(paths: string[]): Map<string, string> {
+export function shortLabels(paths: string[]): Map<string, string> {
   const labels = new Map<string, string>();
   const suffixCounts = new Map<string, number>();
   const suffixes = paths.map((path) => {
