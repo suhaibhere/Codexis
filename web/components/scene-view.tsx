@@ -12,10 +12,11 @@ import { fitDistance, planeCorners } from "../lib/scene-layout";
 import { SceneLabels } from "./scene-labels";
 import { foldersToReveal, groupScene } from "../lib/scene-groups";
 import { shortLabels } from "../lib/graph-elements";
+import { affectedFiles, fileColours } from "../lib/graph-overview";
 
 type Scene = ReturnType<typeof sceneData>;
 const up = new Vector3(0, 1, 0);
-const colours = { node: "#72c6b5", edge: "#70858b", cycle: "#e8a65c", plane: "#72c6b5" };
+const colours = { node: "#7fe3dc", edge: "#668794", cycle: "#ff6259", plane: "#7fe3dc" };
 
 function CameraControls({ scene, fitVersion, keyboardTarget, onFit, onClear, onUnavailable }: {
   scene: Scene; fitVersion: number; keyboardTarget: RefObject<HTMLDivElement | null>;
@@ -155,6 +156,8 @@ export default function SceneView({ graph, selected, selectionVersion, highlight
     if (reveal.size) setExpanded((previous) => new Set([...previous, ...reveal]));
   }, [graph, selected, selectionVersion, highlighted]);
   const grouped = useMemo(() => groupScene(graph, expanded), [graph, expanded]);
+  const fileColors = useMemo(() => fileColours(graph.files), [graph]);
+  const affected = useMemo(() => selected ? affectedFiles(graph, selected) : new Set<string>(), [graph, selected]);
   const groupNodes = useMemo(() => new Map(grouped.nodes.map((node) => [node.id, node])), [grouped]);
   const names = useMemo(() => {
     const short = shortLabels(grouped.nodes.map((node) => node.path));
@@ -222,8 +225,9 @@ export default function SceneView({ graph, selected, selectionVersion, highlight
                 else onSelect(item.path);
               }}>
                 <sphereGeometry args={[node.radius, 18, 14]} />
-                <meshStandardMaterial color={state.selected || state.highlighted ? "#b5f3e5" : node.cycle ? colours.cycle : colours.node}
-                  emissive={state.selected ? "#245b50" : "#000000"}
+                <meshStandardMaterial color={state.selected ? "#ffffff" : node.cycle ? "#ff6259" :
+                  item.members.some((file) => affected.has(file)) ? "#ffd08a" : fileColors.get(item.members[0]) ?? colours.node}
+                  emissive={state.selected ? "#245b50" : state.highlighted ? "#194b48" : "#000000"}
                   transparent opacity={state.dimmed ? 0.12 : node.isolated && !state.selected ? 0.35 : 1} />
               </mesh>
             </group>

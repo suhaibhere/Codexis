@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Component, useCallback, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { probeWebGL } from "../lib/scene-access";
 import type { Graph } from "../lib/graph";
 import { GraphView } from "./graph-view";
@@ -30,6 +30,9 @@ class SceneBoundary extends Component<{ children: ReactNode; onUnavailable: () =
 export function GraphDisplay(props: Props) {
   const [view, setView] = useState<ViewMode>("2d");
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (probeWebGL(() => document.createElement("canvas").getContext("webgl2"))) setView("3d");
+  }, []);
   const unavailable = useCallback(() => {
     setView("2d");
     setNotice("3D is unavailable. Showing the 2D graph.");
@@ -43,15 +46,15 @@ export function GraphDisplay(props: Props) {
     setView(next);
   }
   return (
-    <>
+    <div className="graph-stage">
       <div className="canvas-heading">
-        <h1>Dependency graph</h1>
+        <h1 className="visually-hidden">Codebase Graph</h1>
         <span className="graph-count">{props.graph.files.length} files / {props.graph.dependencies.length} links</span>
         <ViewToggle view={view} onChange={changeView} />
       </div>
       {notice && <p role="status">{notice}</p>}
       {view === "2d" ? <GraphView {...props} /> :
         <SceneBoundary onUnavailable={unavailable}><SceneView {...props} onUnavailable={unavailable} /></SceneBoundary>}
-    </>
+    </div>
   );
 }

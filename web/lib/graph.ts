@@ -13,6 +13,7 @@ export type ImportEntry = { source: string; line: number; name: string };
 
 export type Graph = {
   files: string[];
+  file_lines?: Record<string, number>;
   dependencies: Dependency[];
   external: ImportEntry[];
   unresolved: ImportEntry[];

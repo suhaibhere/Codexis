@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 6, 3D view fixes in progress
-**Next task:** WebGL fallback and keyboard support
+**Current phase:** 6 complete
+**Next task:** Review the Codebase Graph redesign
 
 ## Done
 
@@ -90,3 +90,11 @@ Item 6 was interpreted as a collision between a Python module file and a package
   Keyboard controls cover camera movement, node selection and folder expansion.
   The README documents the controls and reduced-motion background.
 - Phase 6 complete. Remaining security work and deployment await approval.
+
+## Codebase Graph redesign
+
+- Applied the supplied blueprint colours, typography and three-panel layout.
+- Added repository search, folder shares from actual file line counts, cycle
+  highlighting, transitive importer counts and JSON export.
+- The workspace starts empty until a repository is analyzed. Existing graph
+  views, import evidence and API routes remain available.
