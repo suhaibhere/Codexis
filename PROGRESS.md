@@ -1,7 +1,7 @@
 # Progress
 
 **Current phase:** 6, 3D view fixes in progress
-**Next task:** Task 1 review, then Task 2 background
+**Next task:** Large-repository 3D grouping, then WebGL and keyboard support
 
 ## Done
 
@@ -80,4 +80,8 @@ Item 6 was interpreted as a collision between a Python module file and a package
   layer planes, labels, directional arrows, cycle colours and orbit controls.
 - C complete: Selecting 3D nodes opens the existing file details panel.
   Related links show line numbers and sidebar highlights apply in 3D.
-- D–F pending. Task 1 view fixes are in progress. Task 2 background awaits review.
+- Task 1 complete: Canvas sprite labels, projected plane fitting, wider planes
+  and the compact graph header.
+- E complete: The supplied CSS sky is rendered behind the app and respects
+  reduced motion.
+- D and F remain.
