@@ -22,7 +22,11 @@ export function GraphDisplay(props: Props) {
   const [view, setView] = useState<ViewMode>("2d");
   return (
     <>
-      <div className="view-toolbar"><ViewToggle view={view} onChange={setView} /></div>
+      <div className="canvas-heading">
+        <h1>Dependency graph</h1>
+        <span className="graph-count">{props.graph.files.length} files / {props.graph.dependencies.length} links</span>
+        <ViewToggle view={view} onChange={setView} />
+      </div>
       {view === "2d" ? <GraphView {...props} /> : <SceneView {...props} />}
     </>
   );

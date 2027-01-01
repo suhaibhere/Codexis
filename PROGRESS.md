@@ -1,7 +1,7 @@
 # Progress
 
-**Current phase:** 5 setup complete
-**Next task:** 3D design (not started, awaiting approval)
+**Current phase:** 6, 3D view fixes in progress
+**Next task:** Task 1 review, then Task 2 background
 
 ## Done
 
@@ -26,7 +26,7 @@
 ## Before deployment
 
 - Rate limiting, a hard memory limit and CodeQL remain.
-- Deployment comes last. The 3D design has not started.
+- Deployment comes last.
 
 ## Decisions
 
@@ -80,4 +80,4 @@ Item 6 was interpreted as a collision between a Python module file and a package
   layer planes, labels, directional arrows, cycle colours and orbit controls.
 - C complete: Selecting 3D nodes opens the existing file details panel.
   Related links show line numbers and sidebar highlights apply in 3D.
-- D–F pending. Stopped after C for review.
+- D–F pending. Task 1 view fixes are in progress. Task 2 background awaits review.

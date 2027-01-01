@@ -79,7 +79,8 @@ Approved additions are three, @react-three/fiber and @react-three/drei.
   line numbers. Support sidebar search and highlighting in 3D.
 - D. For more than 100 files, show folders first and expand on click.
 - E. Add a CSS-only dark navy starry background with faint purple and teal
-  glows, slow drifting and twinkling stars, and readable translucent panels.
+  glows, slowly falling and twinkling stars, occasional shooting stars, and
+  readable translucent panels. Respect reduced motion.
 - F. Fall back to 2D without WebGL. Respect reduced motion, support keyboard
   use and update the README.
 

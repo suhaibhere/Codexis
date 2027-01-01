@@ -1,12 +1,14 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Box3, DoubleSide, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { Box3, BufferGeometry, DoubleSide, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import type { Graph } from "../lib/graph";
 import { sceneData, type Position } from "../lib/scene-data";
 import { sceneEdgeKey, sceneFocus } from "../lib/scene-focus";
+import { fitDistance, planeCorners } from "../lib/scene-layout";
+import { SceneLabels } from "./scene-labels";
 
 type Scene = ReturnType<typeof sceneData>;
 const up = new Vector3(0, 1, 0);
@@ -14,25 +16,48 @@ const colours = { node: "#72c6b5", edge: "#70858b", cycle: "#e8a65c", plane: "#7
 
 function CameraControls({ scene, fitVersion }: { scene: Scene; fitVersion: number }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
+  const initialized = useRef(false);
   const { camera, size } = useThree();
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !controls.current || !scene.nodes.length) return;
-    const bounds = new Box3();
-    for (const node of scene.nodes) bounds.expandByPoint(new Vector3(...node.position));
-    bounds.expandByScalar(1.5);
+    const corners = planeCorners(scene.planes);
+    const bounds = new Box3().setFromPoints(corners.map((point) => new Vector3(...point)));
     const centre = bounds.getCenter(new Vector3());
-    const radius = bounds.getSize(new Vector3()).length() / 2;
-    const vertical = camera.fov * Math.PI / 180;
-    const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
-    const distance = radius / Math.sin(Math.min(vertical, horizontal) / 2) * 1.15;
-    camera.position.copy(centre).add(new Vector3(1, 0.85, 1.35).normalize().multiplyScalar(distance));
+    const direction = initialized.current
+      ? camera.position.clone().sub(controls.current.target).normalize()
+      : new Vector3(1, 0.85, 1.35).normalize();
+    const distance = fitDistance(corners, centre.toArray(), direction.toArray(), camera.fov, camera.aspect);
+    camera.position.copy(centre).addScaledVector(direction, distance);
     camera.near = Math.max(0.01, distance / 1000);
     camera.far = Math.max(1000, distance * 10);
     camera.updateProjectionMatrix();
     controls.current.target.copy(centre);
     controls.current.update();
+    initialized.current = true;
   }, [camera, scene, fitVersion, size.width, size.height]);
   return <OrbitControls ref={controls} makeDefault enableDamping={false} />;
+}
+
+function LayerPlane({ plane }: { plane: Scene["planes"][number] }) {
+  const { width, depth, y } = plane;
+  const outline = useMemo(() => new BufferGeometry().setFromPoints([
+    new Vector3(-width / 2, 0.01, -depth / 2), new Vector3(width / 2, 0.01, -depth / 2),
+    new Vector3(width / 2, 0.01, -depth / 2), new Vector3(width / 2, 0.01, depth / 2),
+    new Vector3(width / 2, 0.01, depth / 2), new Vector3(-width / 2, 0.01, depth / 2),
+    new Vector3(-width / 2, 0.01, depth / 2), new Vector3(-width / 2, 0.01, -depth / 2),
+  ]), [width, depth]);
+  useEffect(() => () => outline.dispose(), [outline]);
+  return (
+    <group position={[0, y, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width, depth]} />
+        <meshBasicMaterial color={colours.plane} transparent opacity={0.09} side={DoubleSide} depthWrite={false} />
+      </mesh>
+      <lineSegments geometry={outline}>
+        <lineBasicMaterial color={colours.plane} transparent opacity={0.55} />
+      </lineSegments>
+    </group>
+  );
 }
 
 function Arrow({ from, to, targetRadius, cycle, typeOnly, related, dimmed, lineLabel }: {
@@ -65,9 +90,6 @@ function Arrow({ from, to, targetRadius, cycle, typeOnly, related, dimmed, lineL
         <coneGeometry args={[0.12, 0.3, 8]} />
         <meshBasicMaterial color={colour} transparent opacity={opacity} />
       </mesh>
-      {related && <Html position={[0, geometry.length / 2, 0]} center zIndexRange={[6, 3]} style={{ pointerEvents: "none" }}>
-        <span className="scene-line-label">Line {lineLabel}</span>
-      </Html>}
     </group>
   );
 }
@@ -91,17 +113,7 @@ export default function SceneView({ graph, selected, highlighted, onSelect }: {
           <ambientLight intensity={1.5} />
           <directionalLight position={[5, 12, 8]} intensity={2} />
           <CameraControls scene={scene} fitVersion={fitVersion} />
-          {scene.planes.map((plane) => (
-            <group key={plane.layer} position={[0, plane.y, 0]}>
-              <mesh rotation={[-Math.PI / 2, 0, 0]}>
-                <planeGeometry args={[plane.width, plane.depth]} />
-                <meshBasicMaterial color={colours.plane} transparent opacity={0.055} side={DoubleSide} depthWrite={false} />
-              </mesh>
-              <Html position={[-plane.width / 2, 0.05, -plane.depth / 2]} zIndexRange={[1, 0]}>
-                <span className="scene-layer">Layer {plane.layer}</span>
-              </Html>
-            </group>
-          ))}
+          {scene.planes.map((plane) => <LayerPlane key={plane.layer} plane={plane} />)}
           {scene.edges.map((edge) => {
             const from = nodes.get(edge.source)!;
             const to = nodes.get(edge.target)!;
@@ -119,12 +131,10 @@ export default function SceneView({ graph, selected, highlighted, onSelect }: {
                   emissive={state.selected ? "#245b50" : "#000000"}
                   transparent opacity={state.dimmed ? 0.12 : node.isolated && !state.selected ? 0.35 : 1} />
               </mesh>
-              <Html position={[0, node.radius + 0.35, 0]} center zIndexRange={[5, 2]} style={{ pointerEvents: "none" }}>
-                <span className={`scene-label${state.dimmed ? " scene-dimmed" : ""}`} title={node.file}>{node.file}</span>
-              </Html>
             </group>
             );
           })}
+          <SceneLabels scene={scene} focus={focus} />
         </Canvas>
       </div>
     </section>

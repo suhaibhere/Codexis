@@ -35,11 +35,11 @@ export function sceneData(files: string[], links: Link[], cycles: string[][]) {
     group.sort();
     const columns = Math.ceil(Math.sqrt(group.length));
     const rows = Math.ceil(group.length / columns);
-    const y = -layer * 5;
-    planes.push({ layer, y, width: columns * 4 + 2, depth: rows * 4 + 2 });
+    const y = -layer * 3.5;
+    planes.push({ layer, y, width: columns * 6 + 4, depth: rows * 6 + 4 });
     group.forEach((file, index) => {
-      const x = (index % columns - (columns - 1) / 2) * 4;
-      const z = (Math.floor(index / columns) - (rows - 1) / 2) * 4;
+      const x = (index % columns - (columns - 1) / 2) * 6;
+      const z = (Math.floor(index / columns) - (rows - 1) / 2) * 6;
       nodes.push({
         file, layer, position: [x, y, z],
         radius: 0.32 + Math.min(0.4, 0.09 * Math.sqrt(incoming.get(file)!.size)),

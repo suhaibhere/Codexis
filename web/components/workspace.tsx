@@ -100,10 +100,7 @@ export function Workspace() {
       }
       details={<FileDetails graph={graph} selected={selected} onSelect={setSelected} />}
     >
-      <div className="canvas-heading">
-        <div><span className="eyebrow">Workspace</span><h1>Dependency graph</h1></div>
-        {graph && <span className="graph-count">{graph.files.length} files / {graph.dependencies.length} links</span>}
-      </div>
+      {(!graph || analyzing || loadError) && <div className="canvas-heading"><h1>Dependency graph</h1></div>}
       {analyzing ? <p role="status">Analyzing repository...</p> : loadError ? <p role="alert">{loadError}</p> : !graph ? <p role="status">Loading graph...</p> : (
         <GraphDisplay graph={graph} selected={selected} highlighted={highlighted} onSelect={setSelected} />
       )}
