@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { Component, useCallback, useState, type ReactNode } from "react";
+import { probeWebGL } from "../lib/scene-access";
 import type { Graph } from "../lib/graph";
 import { GraphView } from "./graph-view";
 import { ViewToggle, type ViewMode } from "./view-toggle";
@@ -19,16 +20,38 @@ type Props = {
   onSelect: (file: string) => void;
 };
 
+class SceneBoundary extends Component<{ children: ReactNode; onUnavailable: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onUnavailable(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 export function GraphDisplay(props: Props) {
   const [view, setView] = useState<ViewMode>("2d");
+  const [notice, setNotice] = useState("");
+  const unavailable = useCallback(() => {
+    setView("2d");
+    setNotice("3D is unavailable. Showing the 2D graph.");
+  }, []);
+  function changeView(next: ViewMode) {
+    if (next === "3d" && !probeWebGL(() => document.createElement("canvas").getContext("webgl2"))) {
+      unavailable();
+      return;
+    }
+    setNotice("");
+    setView(next);
+  }
   return (
     <>
       <div className="canvas-heading">
         <h1>Dependency graph</h1>
         <span className="graph-count">{props.graph.files.length} files / {props.graph.dependencies.length} links</span>
-        <ViewToggle view={view} onChange={setView} />
+        <ViewToggle view={view} onChange={changeView} />
       </div>
-      {view === "2d" ? <GraphView {...props} /> : <SceneView {...props} />}
+      {notice && <p role="status">{notice}</p>}
+      {view === "2d" ? <GraphView {...props} /> :
+        <SceneBoundary onUnavailable={unavailable}><SceneView {...props} onUnavailable={unavailable} /></SceneBoundary>}
     </>
   );
 }

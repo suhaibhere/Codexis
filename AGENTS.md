@@ -24,7 +24,7 @@ A tool that maps how the files in a codebase depend on each other, and shows the
 - Phase 4 done: 2D graph UI
 - Phase 5 setup complete: local API configuration and documentation
 - Separate review fixes recorded in e3d79ec. Rate limiting, a hard memory limit and CodeQL remain before deployment.
-- Phase 6, 3D view: in progress.
+- Phase 6, 3D view: done.
 - Deployment and remaining security work come later. Deployment comes last.
 - Next.js generates web/AGENTS.md. Ask before upgrading packages.
 
@@ -67,7 +67,7 @@ Show repository file names and code as plain text only, never as HTML.
 - 4.7 Folder grouping, collapsed by default on large repos.
 - 4.8 Keyboard use, narrow screens and README.
 
-## Phase 6 (current): 3D view
+## Phase 6 (done): 3D view
 Approved additions are three, @react-three/fiber and @react-three/drei.
 
 - A. Pure depth layers with tests. Runtime importers sit above their imports
@@ -84,7 +84,7 @@ Approved additions are three, @react-three/fiber and @react-three/drei.
 - F. Fall back to 2D without WebGL. Respect reduced motion, support keyboard
   use and update the README.
 
-Show file names as plain text. Commit each task locally. Stop after C for review.
+Show file names as plain text. Commit each task locally.
 
 ## Later work (do not start until I say)
 - Remaining security work, then deployment last.

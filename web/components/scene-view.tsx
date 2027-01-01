@@ -2,8 +2,9 @@
 
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Box3, BufferGeometry, DoubleSide, PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
+import { Box3, BufferGeometry, DoubleSide, PerspectiveCamera, Quaternion, Spherical, Vector3 } from "three";
+import { sceneKeyAction } from "../lib/scene-access";
 import type { Graph } from "../lib/graph";
 import { sceneData, type Position } from "../lib/scene-data";
 import { sceneEdgeKey, sceneFocus } from "../lib/scene-focus";
@@ -16,10 +17,57 @@ type Scene = ReturnType<typeof sceneData>;
 const up = new Vector3(0, 1, 0);
 const colours = { node: "#72c6b5", edge: "#70858b", cycle: "#e8a65c", plane: "#72c6b5" };
 
-function CameraControls({ scene, fitVersion }: { scene: Scene; fitVersion: number }) {
+function CameraControls({ scene, fitVersion, keyboardTarget, onFit, onClear, onUnavailable }: {
+  scene: Scene; fitVersion: number; keyboardTarget: RefObject<HTMLDivElement | null>;
+  onFit: () => void; onClear: () => void; onUnavailable: () => void;
+}) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const initialized = useRef(false);
-  const { camera, size } = useThree();
+  const { camera, size, gl, invalidate } = useThree();
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const lost = (event: Event) => { event.preventDefault(); onUnavailable(); };
+    canvas.addEventListener("webglcontextlost", lost);
+    return () => canvas.removeEventListener("webglcontextlost", lost);
+  }, [gl, onUnavailable]);
+  useEffect(() => {
+    const target = keyboardTarget.current;
+    if (!target) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.target !== target || event.altKey || event.ctrlKey || event.metaKey) return;
+      const action = sceneKeyAction(event.key, event.shiftKey);
+      if (!action) return;
+      event.preventDefault();
+      if (action === "fit") { onFit(); return; }
+      if (action === "clear") { onClear(); return; }
+      const orbit = controls.current;
+      if (!orbit) return;
+      const offset = camera.position.clone().sub(orbit.target);
+      if (action.startsWith("rotate-")) {
+        const spherical = new Spherical().setFromVector3(offset);
+        if (action === "rotate-left") spherical.theta -= 0.15;
+        if (action === "rotate-right") spherical.theta += 0.15;
+        if (action === "rotate-up") spherical.phi -= 0.15;
+        if (action === "rotate-down") spherical.phi += 0.15;
+        spherical.makeSafe();
+        camera.position.copy(orbit.target).add(new Vector3().setFromSpherical(spherical));
+      } else if (action.startsWith("zoom-")) {
+        camera.position.copy(orbit.target).add(offset.multiplyScalar(action === "zoom-in" ? 0.85 : 1 / 0.85));
+      } else {
+        const amount = offset.length() * 0.04;
+        const direction = action === "pan-left" || action === "pan-right"
+          ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+        direction.applyQuaternion(camera.quaternion).multiplyScalar(
+          action === "pan-left" || action === "pan-down" ? -amount : amount);
+        camera.position.add(direction);
+        orbit.target.add(direction);
+      }
+      orbit.update();
+      invalidate();
+    };
+    target.addEventListener("keydown", handleKey);
+    return () => target.removeEventListener("keydown", handleKey);
+  }, [camera, invalidate, keyboardTarget, onFit, onClear]);
   useEffect(() => {
     if (!(camera instanceof PerspectiveCamera) || !controls.current || !scene.nodes.length) return;
     const corners = planeCorners(scene.planes);
@@ -96,8 +144,8 @@ function Arrow({ from, to, targetRadius, cycle, typeOnly, related, dimmed, lineL
   );
 }
 
-export default function SceneView({ graph, selected, selectionVersion, highlighted, onSelect }: {
-  graph: Graph; selected: string; selectionVersion: number; highlighted: string[] | null; onSelect: (file: string) => void;
+export default function SceneView({ graph, selected, selectionVersion, highlighted, onSelect, onUnavailable }: {
+  graph: Graph; selected: string; selectionVersion: number; highlighted: string[] | null; onSelect: (file: string) => void; onUnavailable: () => void;
 }) {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   useEffect(() => { setExpanded(new Set()); }, [graph]);
@@ -122,6 +170,9 @@ export default function SceneView({ graph, selected, selectionVersion, highlight
     }))]), [grouped, selected, highlighted]);
   const nodes = useMemo(() => new Map(scene.nodes.map((node) => [node.file, node])), [scene]);
   const [fitVersion, setFitVersion] = useState(0);
+  const keyboardTarget = useRef<HTMLDivElement>(null);
+  const fit = useCallback(() => setFitVersion((n) => n + 1), []);
+  const clear = useCallback(() => onSelect(""), [onSelect]);
   function collapseFolder(path: string) {
     setExpanded((previous) => new Set([...previous].filter((item) => item !== path && !item.startsWith(path + "/"))));
   }
@@ -135,14 +186,23 @@ export default function SceneView({ graph, selected, selectionVersion, highlight
             <summary>Collapse folders</summary>
             <div>{[...expanded].sort().map((path) => <button key={path} onClick={() => collapseFolder(path)}>{path}/</button>)}</div>
           </details>}
-          <button className="scene-fit" onClick={() => setFitVersion((n) => n + 1)}>Fit</button>
+          <details className="scene-folders">
+            <summary>Browse nodes</summary>
+            <div>{grouped.nodes.map((item) => <button key={item.id} onClick={() => {
+              if (item.kind === "folder") setExpanded((previous) => new Set([...previous, item.path]));
+              else onSelect(item.path);
+            }}>{item.path}{item.kind === "folder" ? "/" : ""}</button>)}</div>
+          </details>
+          <button className="scene-fit" onClick={fit}>Fit</button>
         </div>
       </div>
-      <div className="scene-canvas">
-        <Canvas camera={{ position: [10, 10, 10], fov: 45 }} dpr={[1, 2]}>
+      <p className="graph-hint">Focus the graph: arrows rotate, Shift + arrows pan, +/- zoom, 0 fits, Escape clears.</p>
+      <div className="scene-canvas" ref={keyboardTarget} tabIndex={0} role="region" aria-label="3D graph camera controls">
+        <Canvas frameloop="demand" camera={{ position: [10, 10, 10], fov: 45 }} dpr={[1, 2]}>
           <ambientLight intensity={1.5} />
           <directionalLight position={[5, 12, 8]} intensity={2} />
-          <CameraControls scene={scene} fitVersion={fitVersion} />
+          <CameraControls scene={scene} fitVersion={fitVersion} keyboardTarget={keyboardTarget}
+            onFit={fit} onClear={clear} onUnavailable={onUnavailable} />
           {scene.planes.map((plane) => <LayerPlane key={plane.layer} plane={plane} />)}
           {scene.edges.map((edge) => {
             const from = nodes.get(edge.source)!;

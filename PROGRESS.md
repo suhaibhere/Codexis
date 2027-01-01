@@ -86,4 +86,7 @@ Item 6 was interpreted as a collision between a Python module file and a package
   reduced motion.
 - D complete: Large 3D graphs start with folders, combine links between
   collapsed folders and reveal folders for selected or highlighted files.
-- F remains.
+- F complete: WebGL failures and context loss return to 2D with a message.
+  Keyboard controls cover camera movement, node selection and folder expansion.
+  The README documents the controls and reduced-motion background.
+- Phase 6 complete. Remaining security work and deployment await approval.
